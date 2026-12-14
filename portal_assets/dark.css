@@ -1,0 +1,367 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, Segoe UI, Arial, sans-serif;
+  color: #ecf4ff;
+  background: #060913;
+}
+*[hidden] { display: none !important; }
+body { background: #060913; color: #ecf4ff; }
+a { color: #39d4ec; }
+a:hover { color: #7fe9f8; }
+.wrap { width: min(1420px, calc(100% - 40px)); }
+header {
+  background: #070c17;
+  border-top: 4px solid #06b6d4;
+  border-bottom: 1px solid #233149;
+  padding: 14px 0 18px;
+}
+header .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 2px 24px;
+}
+header .eyebrow {
+  grid-column: 1;
+  grid-row: 1;
+  color: #43d5e8;
+  font-size: .73rem;
+  letter-spacing: .13em;
+}
+header h1 {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  line-height: 1.25;
+  max-width: none;
+}
+header h1 span { color: #9dafc4; font-weight: 500; }
+header nav {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+  display: flex;
+  gap: 7px;
+}
+header nav a {
+  color: #9dafc4;
+  text-decoration: none;
+  border: 1px solid #27364c;
+  border-radius: 8px;
+  padding: 9px 16px;
+  white-space: nowrap;
+}
+header nav a:hover { color: #ecf4ff; background: #14233b; }
+header nav a[aria-current="page"] {
+  color: #e8fdff;
+  background: #083544;
+  border-color: #0aa9c1;
+}
+main { padding-top: 26px; }
+main section { margin-bottom: 34px; }
+h2 { color: #f5faff; font-size: 1.45rem; letter-spacing: -.02em; }
+.section-kicker {
+  color: #39d4ec;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-weight: 800;
+  font-size: .72rem;
+  margin-bottom: 4px;
+}
+.lead, .note { color: #9dafc4; }
+.stat,
+.map-list-panel,
+details.school,
+.detail-panel {
+  background: #0f172a;
+  border-color: #27364c;
+}
+.stat .num { color: #f3fbff; }
+.stat .label { color: #9dafc4; }
+.bar { background: #1b2b40; }
+.bar .yes, .dot.yes { background: #10b981; }
+.bar .no, .dot.no { background: #f59e0b; }
+.dot.video { background: #8b65d8; }
+.stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.legend { color: #dce7f4; }
+.map-tools label { color: #9dafc4; }
+.map-tools input,
+.map-tools select,
+.map-tools button,
+.photo-nav,
+.photo-choice {
+  background: #111b2d;
+  color: #edf7ff;
+  border-color: #32445d;
+}
+.map-tools input::placeholder { color: #91a3ba; }
+.map-tools input:focus,
+.map-tools select:focus,
+.map-tools button:focus-visible,
+.map-school-item:focus-visible,
+.photo-nav:focus-visible,
+.photo-choice:focus-visible,
+header nav a:focus-visible {
+  outline: 2px solid #39d4ec;
+  outline-offset: 2px;
+}
+.map-tools button:hover,
+.map-school-item:hover,
+.photo-nav:hover,
+.photo-choice:hover { background: #1b3347; }
+.map-layout { grid-template-columns: minmax(270px, 320px) minmax(0, 1fr); }
+.map-list-panel { height: 610px; }
+.map-list-heading {
+  color: #e9f5ff;
+  border-bottom-color: #27364c;
+  background: #121e31;
+}
+.map-school-item {
+  background: #0f172a;
+  color: #eaf4ff;
+  border-bottom-color: #233149;
+}
+.map-school-item[aria-pressed="true"] {
+  background: #0a3445;
+  box-shadow: inset 4px 0 #06b6d4;
+}
+.map-school-status.has, .detail-status.has { color: #42d8aa; }
+.map-school-status.missing, .detail-status.missing { color: #ffbb5d; }
+.map-empty, .detail-address, .detail-empty, .photo-caption, .alias { color: #9dafc4; }
+#schools-map { height: 610px; background: #0b111f; }
+#map-fallback { background: #0f172a; color: #d7e5f4; border-color: #27364c; }
+.map-key { color: #c8d7e8; }
+.detail-panel { margin-top: 18px; }
+.detail-heading h3 { color: #f4faff; }
+.photo-viewer { background: #050913; }
+.photo-choice[aria-pressed="true"] { color: #061320; background: #36d1e8; border-color: #36d1e8; }
+.photo-original { color: #39d4ec; }
+.map-stage { position: relative; min-width: 0; }
+body.photo-open { overflow: hidden; }
+.map-layout.is-split {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2px;
+  background: #060913;
+}
+.map-layout.is-split .map-list-panel { display: none; }
+.map-layout.is-split .map-stage,
+.map-layout.is-split .photo-pane { height: 100%; min-height: 0; }
+.map-layout.is-split #schools-map { height: 100%; border-radius: 0; }
+.map-back {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 550;
+  background: #0d1728;
+  color: #f0f8ff;
+  border: 1px solid #354660;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(0,0,0,.35);
+}
+.map-back:hover { background: #173149; }
+.map-layer-toggle {
+  position: absolute;
+  top: 100px;
+  right: 14px;
+  z-index: 550;
+  background: #0d1728;
+  color: #f0f8ff;
+  border: 1px solid #354660;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(0,0,0,.35);
+}
+.map-layer-toggle:hover { background: #173149; }
+.photo-pane { height: 610px; min-width: 0; }
+.photo-pane .detail-panel {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #27364c;
+}
+.photo-pane .detail-heading {
+  position: absolute;
+  z-index: 12;
+  top: 16px;
+  right: 16px;
+  width: min(440px, calc(100% - 80px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 16px;
+  background: rgba(8, 17, 32, .88);
+  border: 1px solid rgba(124, 156, 185, .3);
+  border-radius: 11px;
+  padding: 13px 15px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0,0,0,.35);
+}
+.photo-pane .detail-heading h3 { grid-column: 1; grid-row: 1; font-size: 1rem; line-height: 1.25; }
+.photo-pane .detail-status { grid-column: 1; grid-row: 2; }
+.detail-close {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 40px;
+  min-height: 40px;
+  color: #e9f7ff;
+  background: #1b2b41;
+  border: 1px solid #425572;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.detail-close:hover { background: #28425b; }
+.photo-pane .photo-viewer {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 0;
+}
+.school-video { display: block; width: 100%; height: 100%; background: #050913; object-fit: contain; }
+.photo-pane .detail-panel.is-video .photo-viewer { height: calc(100% - 118px); }
+.photo-pane .photo-controls {
+  position: absolute;
+  z-index: 12;
+  left: 16px;
+  right: 16px;
+  bottom: 64px;
+  margin: 0;
+  padding: 7px;
+  background: rgba(8,17,32,.86);
+  border-radius: 9px;
+  backdrop-filter: blur(8px);
+}
+.photo-pane .photo-caption { color: #e8f4ff; }
+.photo-pane .photo-caption span { display: block; }
+.photo-pane .photo-location { color: #b9d2e5; font-size: .88em; font-variant-numeric: tabular-nums; }
+.photo-pane .photo-hint { color: #f5ce7d; font-size: .82em; }
+.photo-pane .photo-choices {
+  position: absolute;
+  z-index: 12;
+  left: 16px;
+  right: 16px;
+  bottom: 15px;
+  margin: 0;
+  justify-content: center;
+}
+.photo-pane .photo-original {
+  position: absolute;
+  z-index: 12;
+  right: 25px;
+  top: 106px;
+  margin: 0;
+  padding: 5px 9px;
+  background: rgba(8,17,32,.82);
+  border-radius: 6px;
+  font-size: .84rem;
+}
+.photo-pane .detail-panel.no-photo {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 26px;
+  text-align: center;
+}
+.photo-pane .detail-panel.no-photo .detail-heading {
+  position: static;
+  width: 100%;
+  text-align: left;
+}
+.photo-pane .detail-panel.no-photo .detail-empty { max-width: 36ch; }
+.map-back:focus-visible, .map-layer-toggle:focus-visible, .detail-close:focus-visible { outline: 2px solid #39d4ec; outline-offset: 2px; }
+.location {
+  color: #e6f2ff;
+  background: #0c2632;
+  border-left-color: #06b6d4;
+}
+.location code { color: #78e8f7; }
+details.school[open] { border-color: #0aa9c1; }
+details.school .school-body { border-top-color: #27364c; }
+.school-meta { color: #43d6b2; }
+.missing-list li { color: #e0eaf5; }
+.launch-note {
+  color: #fff4dd;
+  background: #322310;
+  border-left-color: #f59e0b;
+}
+footer { border-top-color: #233149; color: #91a3ba; }
+.leaflet-container { background: #0b111f; }
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  background: #101a2c;
+  color: #eaf6ff;
+  border-bottom-color: #31435c;
+}
+.leaflet-control-attribution { background: rgba(7,12,23,.8) !important; color: #d4e7f4; }
+.leaflet-control-attribution a { color: #4cdbed; }
+.leaflet-tooltip { background: #0f172a; color: #edf7ff; border-color: #31435c; }
+.leaflet-tooltip:before { border-top-color: #31435c; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  color: #edf7ff;
+  background: #0f172a;
+  border: 1px solid #334760;
+}
+.leaflet-popup-content { margin: 14px 16px; font: inherit; }
+.leaflet-popup-close-button { color: #b8c9db !important; }
+.school-popup strong { display: block; font-size: .95rem; }
+.school-popup p { margin: 4px 0; color: #a9bdd1; }
+.school-popup a {
+  display: inline-block;
+  margin-top: 7px;
+  padding: 5px 9px;
+  color: #efffff;
+  background: #1d5fd4;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 700;
+}
+.school-popup a:hover { background: #3174ee; color: #fff; }
+@media (max-width: 880px) {
+  header .wrap { grid-template-columns: 1fr; }
+  header nav { grid-column: 1; grid-row: 3; margin-top: 12px; }
+  .map-layout { grid-template-columns: 1fr; }
+  .map-layout.is-split { grid-template-columns: 1fr; grid-template-rows: 42% 58%; }
+  .map-list-panel { height: 260px; }
+  #schools-map { height: 500px; }
+  .map-layout.is-split #schools-map { height: 100%; }
+  .map-layout.is-split .photo-pane { height: 100%; }
+}
+@media (max-width: 500px) {
+  .wrap { width: min(1420px, calc(100% - 28px)); }
+  header nav a { flex: 1; text-align: center; padding: 10px 8px; }
+  #schools-map { height: 420px; }
+  .map-layout.is-split #schools-map { height: 100%; }
+  .map-layout.is-split .photo-pane { height: 100%; }
+  .photo-pane .detail-heading { right: 10px; top: 10px; width: calc(100% - 64px); padding: 9px 10px; }
+  .photo-pane .photo-controls { left: 9px; right: 9px; bottom: 60px; }
+  .photo-pane .photo-caption { font-size: .8rem; }
+  .photo-pane .photo-nav { padding: 6px 8px; }
+}
+@media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media print {
+  :root, body { background: #fff; color: #17283b; }
+  header { background: #fff; color: #17283b; }
+  header h1, h2, .stat .num { color: #17283b; }
+}

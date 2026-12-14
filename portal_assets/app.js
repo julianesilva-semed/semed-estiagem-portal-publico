@@ -1,0 +1,378 @@
+(() => {
+  'use strict';
+
+  const dataElement = document.getElementById('map-data');
+  const mapElement = document.getElementById('schools-map');
+  const listElement = document.getElementById('map-school-list');
+  const detailElement = document.getElementById('school-detail');
+  const layoutElement = document.getElementById('map-layout');
+  const photoPane = document.getElementById('photo-pane');
+  const mapBack = document.getElementById('map-back');
+  const layerToggle = document.getElementById('map-layer-toggle');
+  const countElement = document.getElementById('map-result-count');
+  const searchElement = document.getElementById('map-search');
+  const filterElement = document.getElementById('map-filter');
+  const baseElement = document.getElementById('map-base');
+  const allElement = document.getElementById('map-all');
+  const fallbackElement = document.getElementById('map-fallback');
+  const folderLink = document.getElementById('folder-link');
+  const mapView = document.getElementById('mapa');
+  const reportViews = [...document.querySelectorAll('.env-report')];
+  const mapNav = document.getElementById('nav-map');
+  const reportsNav = document.getElementById('nav-reports');
+  const schools = JSON.parse(dataElement.textContent);
+  const byId = new Map(schools.map(school => [school.id, school]));
+  const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+  let selected = null;
+  let viewer = null;
+  let activeMedia = 0;
+  let map = null;
+  let markers = new Map();
+  let satellite = null;
+  let streets = null;
+
+  function make(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+
+  function filteredSchools() {
+    const query = normalize(searchElement.value.trim());
+    const filter = filterElement.value;
+    return schools.filter(school =>
+      (!query || normalize(school.name).includes(query)) &&
+      (filter === 'all' || (filter === 'photos' ? school.photos.length > 0 : filter === 'videos' ? school.videos.length > 0 : school.photos.length === 0))
+    );
+  }
+
+  function updateMarkers(visible) {
+    if (!map) return;
+    const visibleIds = new Set(visible.map(school => school.id));
+    for (const school of schools) {
+      const marker = markers.get(school.id);
+      if (visibleIds.has(school.id)) {
+        if (!map.hasLayer(marker)) marker.addTo(map);
+      } else if (map.hasLayer(marker)) {
+        map.removeLayer(marker);
+      }
+      marker.setStyle({
+        radius: selected === school.id ? 11 : 7,
+        weight: selected === school.id ? 3 : 2,
+        fillOpacity: .9
+      });
+    }
+  }
+
+  function renderList() {
+    const visible = filteredSchools();
+    countElement.textContent = visible.length + ' de ' + schools.length + ' unidades';
+    listElement.replaceChildren();
+    for (const school of visible) {
+      const button = make('button', 'map-school-item');
+      button.type = 'button';
+      button.setAttribute('aria-pressed', selected === school.id ? 'true' : 'false');
+      const title = make('span', 'map-school-name', school.name);
+      const counts = [];
+      if (school.photos.length) counts.push(school.photos.length + (school.photos.length === 1 ? ' foto' : ' fotos'));
+      if (school.videos.length) counts.push(school.videos.length + (school.videos.length === 1 ? ' vídeo' : ' vídeos'));
+      const meta = make('span', 'map-school-status', counts.join(' · ') || 'Sem mídias');
+      meta.classList.add(counts.length ? 'has' : 'missing');
+      button.append(title, meta);
+      button.addEventListener('click', () => selectSchool(school.id, true));
+      listElement.append(button);
+    }
+    if (!visible.length) listElement.append(make('p', 'map-empty', 'Nenhuma unidade corresponde à busca.'));
+    updateMarkers(visible);
+  }
+
+  function clearViewer() {
+    if (viewer) {
+      try { viewer.destroy(); } catch (_) {}
+      viewer = null;
+    }
+  }
+
+  function mediaFor(school) {
+    return [...school.photos.map(photo => ({ kind: 'photo', data: photo })),
+      ...school.videos.map(video => ({ kind: 'video', data: video }))];
+  }
+
+  function showMedia(school, index) {
+    const media = mediaFor(school);
+    activeMedia = index;
+    clearViewer();
+    const { kind, data } = media[index];
+    const holder = document.getElementById('photo-viewer');
+    const caption = document.getElementById('photo-caption');
+    const detailTitle = document.getElementById('detail-title');
+    const original = document.getElementById('photo-original');
+    const photoButtons = document.querySelectorAll('.photo-choice');
+    holder.replaceChildren();
+    detailElement.classList.toggle('is-video', kind === 'video');
+    detailTitle.textContent = data.title;
+    original.href = data.href;
+    original.textContent = kind === 'video' ? 'Abrir vídeo original' : 'Abrir foto 360°';
+    photoButtons.forEach((button, i) => button.setAttribute('aria-pressed', i === index ? 'true' : 'false'));
+    if (kind === 'video') {
+      const video = make('video', 'school-video');
+      video.controls = true;
+      video.preload = 'metadata';
+      video.playsInline = true;
+      video.src = data.href;
+      video.setAttribute('aria-label', data.title);
+      holder.append(video);
+      const videoIndex = index - school.photos.length + 1;
+      const slideDate = data.slideDate.slice(8, 10) + '/' + data.slideDate.slice(5, 7) + '/' + data.slideDate.slice(0, 4);
+      caption.replaceChildren(
+        make('span', 'photo-kind', 'Vídeo ' + videoIndex + ' de ' + school.videos.length +
+          ' · Duração: ' + Math.round(data.duration) + ' s · Página ' + data.page),
+        make('span', 'photo-location', 'Data informada no slide: ' + slideDate +
+          ' · Coordenadas de referência da escola (lat, lon): ' + data.lat.toFixed(6) + ', ' + data.lon.toFixed(6))
+      );
+      return;
+    }
+    const photo = data;
+    const photoKind = 'Foto ' + (index + 1) + ' de ' + school.photos.length + ' · ' + (photo.type === '360' ? 'Panorama 360°' : 'Imagem plana');
+    const photoLocation = 'Ano: ' + photo.year + ' · Coordenadas da foto (lat, lon): ' +
+      photo.lat.toFixed(6) + ', ' + photo.lon.toFixed(6);
+    caption.replaceChildren(make('span', 'photo-kind', photoKind), make('span', 'photo-location', photoLocation));
+    if (photo.type === '360' && location.protocol === 'file:') {
+      caption.append(make('span', 'photo-hint', 'Use o iniciador local para explorar em 360°'));
+    }
+    if (photo.type === '360' && location.protocol !== 'file:' && window.pannellum) {
+      try {
+        viewer = window.pannellum.viewer(holder, {
+          type: 'equirectangular',
+          panorama: photo.href,
+          autoLoad: true,
+          showZoomCtrl: true,
+          showFullscreenCtrl: true,
+          compass: false,
+          hfov: 90,
+          minHfov: 45,
+          maxHfov: 120
+        });
+        return;
+      } catch (error) {
+        clearViewer();
+        holder.replaceChildren();
+      }
+    }
+    const image = make('img', 'flat-photo');
+    image.src = photo.href;
+    image.alt = photo.title;
+    holder.append(image);
+  }
+
+  function renderDetail(school) {
+    clearViewer();
+    detailElement.replaceChildren();
+    const media = mediaFor(school);
+    detailElement.classList.toggle('no-photo', media.length === 0);
+    const top = make('div', 'detail-heading');
+    const title = make('h3', '', school.name);
+    title.id = 'detail-title';
+    const labels = [];
+    if (school.photos.length) labels.push(school.photos.length + (school.photos.length === 1 ? ' foto' : ' fotos'));
+    if (school.videos.length) labels.push(school.videos.length + (school.videos.length === 1 ? ' vídeo' : ' vídeos'));
+    const status = make('span', 'detail-status', labels.join(' · ') || 'Sem mídias vinculadas');
+    status.classList.add(media.length ? 'has' : 'missing');
+    const close = make('button', 'detail-close', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Fechar visualização da escola');
+    close.addEventListener('click', closeSelection);
+    top.append(title, status, close);
+    detailElement.append(top);
+    if (school.address && !media.length) detailElement.append(make('p', 'detail-address', school.address));
+    if (!media.length) {
+      detailElement.append(make('p', 'detail-empty', 'Esta unidade não possui foto ou vídeo vinculado no catálogo local.'));
+      return;
+    }
+    const holder = make('div', 'photo-viewer');
+    holder.id = 'photo-viewer';
+    holder.setAttribute('aria-label', 'Visualizador de fotos e vídeos');
+    detailElement.append(holder);
+    const controls = make('div', 'photo-controls');
+    const previous = make('button', 'photo-nav', 'Anterior');
+    previous.type = 'button';
+    previous.addEventListener('click', () => showMedia(school, (activeMedia + media.length - 1) % media.length));
+    const caption = make('span', 'photo-caption');
+    caption.id = 'photo-caption';
+    const next = make('button', 'photo-nav', 'Próxima');
+    next.type = 'button';
+    next.addEventListener('click', () => showMedia(school, (activeMedia + 1) % media.length));
+    controls.append(previous, caption, next);
+    detailElement.append(controls);
+    const choices = make('div', 'photo-choices');
+    media.forEach((item, index) => {
+      const number = item.kind === 'photo' ? index + 1 : index - school.photos.length + 1;
+      const label = (item.kind === 'photo' ? 'Foto ' : 'Vídeo ') + number;
+      const button = make('button', 'photo-choice', label);
+      button.type = 'button';
+      button.setAttribute('aria-label', 'Mostrar ' + label.toLowerCase() + ': ' + item.data.title);
+      button.addEventListener('click', () => showMedia(school, index));
+      choices.append(button);
+    });
+    detailElement.append(choices);
+    const original = make('a', 'photo-original', 'Abrir arquivo original');
+    original.id = 'photo-original';
+    original.target = '_blank';
+    original.rel = 'noopener';
+    detailElement.append(original);
+    showMedia(school, 0);
+  }
+
+  function closeSelection() {
+    if (!selected) return;
+    clearViewer();
+    selected = null;
+    photoPane.hidden = true;
+    mapBack.hidden = true;
+    layerToggle.hidden = true;
+    layoutElement.classList.remove('is-split');
+    document.body.classList.remove('photo-open');
+    detailElement.replaceChildren();
+    renderList();
+    if (map) {
+      map.closePopup();
+      requestAnimationFrame(() => map.invalidateSize());
+    }
+  }
+
+  function selectSchool(id, moveMap) {
+    const school = byId.get(id);
+    if (!school) return;
+    selected = id;
+    layoutElement.classList.add('is-split');
+    document.body.classList.add('photo-open');
+    photoPane.hidden = false;
+    mapBack.hidden = false;
+    layerToggle.hidden = false;
+    renderList();
+    renderDetail(school);
+    if (map) {
+      requestAnimationFrame(() => {
+        map.invalidateSize();
+        if (moveMap) map.flyTo([school.lat, school.lon], Math.max(map.getZoom(), 15), { duration: .7 });
+        markers.get(id).bringToFront();
+        markers.get(id).openPopup();
+      });
+    }
+  }
+
+  function initializeMap() {
+    if (!window.L) {
+      mapElement.hidden = true;
+      fallbackElement.hidden = false;
+      return;
+    }
+    map = L.map(mapElement, {
+      zoomControl: false,
+      scrollWheelZoom: true,
+      doubleClickZoom: true,
+      touchZoom: true,
+      dragging: true,
+      boxZoom: true,
+      keyboard: true,
+      preferCanvas: true
+    });
+    satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Imagens © Esri',
+      maxZoom: 19
+    });
+    streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors',
+      maxZoom: 19
+    });
+    satellite.addTo(map);
+    L.control.zoom({ position: 'topright' }).addTo(map);
+    L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+    for (const school of schools) {
+      const hasPhotos = school.photos.length > 0;
+      const hasVideos = school.videos.length > 0;
+      const marker = L.circleMarker([school.lat, school.lon], {
+        radius: 7,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: hasPhotos ? '#087b78' : hasVideos ? '#8b65d8' : '#d08225',
+        fillOpacity: .9
+      });
+      const mediaText = [hasPhotos ? school.photos.length + ' fotos' : '', hasVideos ? school.videos.length + ' vídeos' : ''].filter(Boolean).join(' · ') || 'sem mídias';
+      marker.bindTooltip(school.name + ' · ' + mediaText);
+      const popup = make('div', 'school-popup');
+      popup.append(make('strong', '', school.name));
+      popup.append(make('p', '', mediaText));
+      if (hasPhotos && school.photos[0].date) {
+        popup.append(make('p', '', 'Data da foto: ' + school.photos[0].date));
+      }
+      const mapsLink = make('a', '', 'Abrir no Google Maps');
+      mapsLink.href = 'https://www.google.com/maps/search/?api=1&query=' +
+        encodeURIComponent(school.lat + ',' + school.lon);
+      mapsLink.target = '_blank';
+      mapsLink.rel = 'noopener';
+      popup.append(mapsLink);
+      marker.bindPopup(popup, { maxWidth: 280 });
+      marker.on('click', () => selectSchool(school.id, true));
+      markers.set(school.id, marker);
+    }
+    const bounds = L.latLngBounds(schools.map(school => [school.lat, school.lon]));
+    map.fitBounds(bounds.pad(.08));
+  }
+
+  function showEnvironment() {
+    const reportHashes = new Set(['#relatorios', '#resumo', '#com-fotos', '#com-videos', '#sem-fotos', '#fontes']);
+    const reportsOpen = reportHashes.has(location.hash);
+    if (reportsOpen && selected) closeSelection();
+    mapView.hidden = reportsOpen;
+    reportViews.forEach(section => { section.hidden = !reportsOpen; });
+    mapNav.setAttribute('aria-current', reportsOpen ? 'false' : 'page');
+    reportsNav.setAttribute('aria-current', reportsOpen ? 'page' : 'false');
+    if (!reportsOpen) {
+      setTimeout(() => {
+        if (map) map.invalidateSize();
+        if (viewer && viewer.resize) viewer.resize();
+      }, 0);
+    }
+    if (location.hash === '#relatorios' || location.hash === '#mapa') window.scrollTo(0, 0);
+  }
+
+  searchElement.addEventListener('input', renderList);
+  filterElement.addEventListener('change', renderList);
+  mapBack.addEventListener('click', closeSelection);
+  layerToggle.addEventListener('click', () => {
+    baseElement.value = baseElement.value === 'satellite' ? 'streets' : 'satellite';
+    baseElement.dispatchEvent(new Event('change'));
+  });
+  baseElement.addEventListener('change', () => {
+    layerToggle.textContent = baseElement.value === 'satellite' ? 'Ruas' : 'Satélite';
+    if (!map) return;
+    map.removeLayer(baseElement.value === 'satellite' ? streets : satellite);
+    (baseElement.value === 'satellite' ? satellite : streets).addTo(map);
+  });
+  allElement.addEventListener('click', () => {
+    searchElement.value = '';
+    filterElement.value = 'all';
+    renderList();
+    if (map) map.fitBounds(L.latLngBounds(schools.map(school => [school.lat, school.lon])).pad(.08));
+  });
+  window.addEventListener('hashchange', showEnvironment);
+  window.addEventListener('resize', () => {
+    requestAnimationFrame(() => {
+      if (map && !mapView.hidden) map.invalidateSize();
+      if (viewer && viewer.resize && !mapView.hidden) viewer.resize();
+    });
+  });
+
+  initializeMap();
+  renderList();
+  if (location.protocol === 'file:') {
+    document.getElementById('launch-note').hidden = false;
+  } else {
+    folderLink.hidden = true;
+  }
+  const initialId = new URLSearchParams(location.search).get('school');
+  if (initialId && byId.has(initialId)) selectSchool(initialId, true);
+  showEnvironment();
+})();
