@@ -30,6 +30,7 @@
   let markers = new Map();
   let satellite = null;
   let streets = null;
+  let mapInsetOpen = false;
 
   function make(tag, className, text) {
     const element = document.createElement(tag);
@@ -99,6 +100,23 @@
       ...school.videos.map(video => ({ kind: 'video', data: video }))];
   }
 
+  function locationCard(school) {
+    const card = make('div', 'location-card');
+    card.id = 'location-card';
+    card.hidden = true;
+    card.append(make('strong', '', school.name));
+    card.append(make('p', '', school.address || 'Localização sem endereço informado'));
+    card.append(make('p', 'location-coordinates',
+      school.lat.toFixed(6) + ', ' + school.lon.toFixed(6)));
+    const mapsLink = make('a', '', 'Abrir no Google Maps ↗');
+    mapsLink.href = 'https://www.google.com/maps/search/?api=1&query=' +
+      encodeURIComponent(school.lat + ',' + school.lon);
+    mapsLink.target = '_blank';
+    mapsLink.rel = 'noopener';
+    card.append(mapsLink);
+    return card;
+  }
+
   function showMedia(school, index) {
     const media = mediaFor(school);
     activeMedia = index;
@@ -110,8 +128,12 @@
     const original = document.getElementById('photo-original');
     const photoButtons = document.querySelectorAll('.photo-choice');
     holder.replaceChildren();
+    const locationButton = document.getElementById('location-button');
+    const card = document.getElementById('location-card');
+    if (card) card.hidden = true;
+    if (locationButton) locationButton.setAttribute('aria-expanded', 'false');
     detailElement.classList.toggle('is-video', kind === 'video');
-    detailTitle.textContent = data.title;
+    detailTitle.textContent = school.name;
     original.href = data.href;
     original.textContent = kind === 'video' ? 'Abrir vídeo original' : 'Abrir foto 360°';
     photoButtons.forEach((button, i) => button.setAttribute('aria-pressed', i === index ? 'true' : 'false'));
@@ -185,6 +207,20 @@
     close.addEventListener('click', closeSelection);
     top.append(title, status, close);
     detailElement.append(top);
+    const locationButton = make('button', 'location-button');
+    locationButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22s7-6.2 7-13a7 7 0 1 0-14 0c0 6.8 7 13 7 13Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" fill="currentColor"/></svg>';
+    locationButton.id = 'location-button';
+    locationButton.type = 'button';
+    locationButton.title = 'Localização e informações da escola';
+    locationButton.setAttribute('aria-label', 'Mostrar localização e informações da escola');
+    locationButton.setAttribute('aria-controls', 'location-card');
+    locationButton.setAttribute('aria-expanded', 'false');
+    const card = locationCard(school);
+    locationButton.addEventListener('click', () => {
+      card.hidden = !card.hidden;
+      locationButton.setAttribute('aria-expanded', String(!card.hidden));
+    });
+    detailElement.append(locationButton, card);
     if (school.address && !media.length) detailElement.append(make('p', 'detail-address', school.address));
     if (!media.length) {
       detailElement.append(make('p', 'detail-empty', 'Esta unidade não possui foto 360° nesta publicação.'));
@@ -221,7 +257,8 @@
     original.target = '_blank';
     original.rel = 'noopener';
     detailElement.append(original);
-    showMedia(school, 0);
+    const firstPanorama = school.photos.findIndex(photo => photo.type === '360');
+    showMedia(school, firstPanorama >= 0 ? firstPanorama : 0);
   }
 
   function closeSelection() {
@@ -231,6 +268,8 @@
     photoPane.hidden = true;
     mapBack.hidden = true;
     layerToggle.hidden = true;
+    mapInsetOpen = false;
+    layoutElement.classList.remove('map-inset-open');
     layoutElement.classList.remove('is-split');
     document.body.classList.remove('photo-open');
     detailElement.replaceChildren();
@@ -250,6 +289,8 @@
     photoPane.hidden = false;
     mapBack.hidden = false;
     layerToggle.hidden = false;
+    mapInsetOpen = false;
+    layoutElement.classList.remove('map-inset-open');
     renderList();
     renderDetail(school);
     if (map) {
@@ -257,7 +298,7 @@
         map.invalidateSize();
         if (moveMap) map.flyTo([school.lat, school.lon], Math.max(map.getZoom(), 15), { duration: .7 });
         markers.get(id).bringToFront();
-        markers.get(id).openPopup();
+        if (mapInsetOpen) markers.get(id).openPopup();
       });
     }
   }
@@ -341,6 +382,23 @@
   searchElement.addEventListener('input', renderList);
   filterElement.addEventListener('change', renderList);
   mapBack.addEventListener('click', closeSelection);
+  mapBack.textContent = '← Todas as escolas';
+  layoutElement.append(mapBack);
+  const mapInsetButton = make('button', 'map-inset-button', '⌖ Ver mapa');
+  mapInsetButton.type = 'button';
+  mapInsetButton.setAttribute('aria-expanded', 'false');
+  mapInsetButton.addEventListener('click', () => {
+    mapInsetOpen = !mapInsetOpen;
+    layoutElement.classList.toggle('map-inset-open', mapInsetOpen);
+    mapInsetButton.setAttribute('aria-expanded', String(mapInsetOpen));
+    mapInsetButton.textContent = mapInsetOpen ? '× Fechar mapa' : '⌖ Ver mapa';
+    if (mapInsetOpen && map) requestAnimationFrame(() => {
+      map.invalidateSize();
+      const school = byId.get(selected);
+      if (school) map.setView([school.lat, school.lon], Math.max(map.getZoom(), 13));
+    });
+  });
+  layoutElement.append(mapInsetButton);
   layerToggle.addEventListener('click', () => {
     baseElement.value = baseElement.value === 'satellite' ? 'streets' : 'satellite';
     baseElement.dispatchEvent(new Event('change'));

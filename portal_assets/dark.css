@@ -365,3 +365,148 @@ footer { border-top-color: #233149; color: #91a3ba; }
   header { background: #fff; color: #17283b; }
   header h1, h2, .stat .num { color: #17283b; }
 }
+
+/* Visualização imersiva das escolas, inspirada no modelo enviado. */
+.map-inset-button { display: none; }
+.map-layout.is-split {
+  display: block;
+  background: #050a13;
+}
+.map-layout.is-split .photo-pane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.map-layout.is-split .photo-pane .detail-panel { border: 0; }
+.map-layout.is-split .map-stage {
+  display: none;
+  position: absolute;
+  z-index: 30;
+  right: 22px;
+  bottom: 78px;
+  width: min(440px, calc(100vw - 44px));
+  height: min(330px, 40vh);
+  overflow: hidden;
+  border: 1px solid #6a839b;
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.55);
+}
+.map-layout.is-split.map-inset-open .map-stage { display: block; }
+.map-layout.is-split .map-stage #schools-map { height: 100%; }
+.map-layout.is-split .map-back {
+  top: 20px;
+  left: 22px;
+  z-index: 45;
+  border-radius: 999px;
+  background: rgba(7,18,31,.84);
+}
+.map-layout.is-split .map-inset-button {
+  display: block;
+  position: absolute;
+  z-index: 45;
+  right: 22px;
+  bottom: 20px;
+  min-height: 44px;
+  padding: 9px 17px;
+  border: 1px solid rgba(210,229,239,.6);
+  border-radius: 999px;
+  background: rgba(7,18,31,.87);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.map-layout.is-split .map-inset-button:hover,
+.map-layout.is-split .map-inset-button:focus-visible { background: #11354b; }
+.map-layout.is-split .photo-pane .detail-heading {
+  top: 78px;
+  left: 22px;
+  right: auto;
+  width: min(480px, calc(100% - 44px));
+  background: rgba(7,18,31,.8);
+}
+.map-layout.is-split .photo-pane .detail-heading h3 {
+  font-size: clamp(1rem, 2vw, 1.3rem);
+}
+.map-layout.is-split .photo-pane .photo-viewer { height: 100%; }
+.map-layout.is-split .photo-pane .detail-panel.is-video .photo-viewer { height: 100%; }
+.map-layout.is-split .photo-pane .photo-controls {
+  left: 50%;
+  right: auto;
+  bottom: 73px;
+  width: min(720px, calc(100% - 44px));
+  transform: translateX(-50%);
+}
+.map-layout.is-split .photo-pane .photo-choices {
+  left: 50%;
+  right: auto;
+  bottom: 19px;
+  width: min(720px, calc(100% - 44px));
+  transform: translateX(-50%);
+  max-height: 43px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+.map-layout.is-split .photo-pane .photo-original {
+  top: auto;
+  bottom: 137px;
+  right: 22px;
+}
+.map-layout.is-split .pnlm-controls-container { left: auto; right: 18px; top: 18px; }
+.location-button {
+  position: absolute;
+  top: 176px;
+  left: 22px;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #e5b33f;
+  color: #142235;
+  font: 700 2rem/1 Segoe UI, sans-serif;
+  box-shadow: 0 5px 18px rgba(0,0,0,.4);
+  cursor: pointer;
+}
+.location-button:hover,
+.location-button[aria-expanded="true"] { background: #ffe39b; transform: scale(1.05); }
+.location-button svg { width: 27px; height: 27px; }
+.location-button:focus-visible { outline: 3px solid #43d5e8; outline-offset: 3px; }
+.location-card {
+  position: absolute;
+  z-index: 21;
+  top: 176px;
+  left: 86px;
+  width: min(340px, calc(100vw - 110px));
+  padding: 16px 18px;
+  border: 1px solid rgba(232,241,247,.55);
+  border-radius: 12px;
+  background: rgba(7,18,31,.94);
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(0,0,0,.46);
+  backdrop-filter: blur(10px);
+}
+.location-card strong { display: block; line-height: 1.3; }
+.location-card p { margin: 8px 0; color: #d6e5ef; }
+.location-card .location-coordinates { font-variant-numeric: tabular-nums; font-size: .88rem; }
+.location-card a { display: inline-block; margin-top: 5px; font-weight: 700; }
+.map-layout.is-split .photo-pane .detail-panel.no-photo .location-button { top: 24px; left: auto; right: 24px; }
+.map-layout.is-split .photo-pane .detail-panel.no-photo .location-card { top: 82px; left: auto; right: 24px; }
+@media (max-width: 650px) {
+  .map-layout.is-split .map-back { top: 10px; left: 10px; }
+  .map-layout.is-split .photo-pane .detail-heading {
+    top: 64px;
+    left: 10px;
+    width: calc(100% - 20px);
+  }
+  .location-button { top: 148px; left: 10px; width: 46px; height: 46px; }
+  .location-card { top: 148px; left: 66px; width: calc(100vw - 76px); }
+  .map-layout.is-split .photo-pane .photo-controls { bottom: 70px; }
+  .map-layout.is-split .photo-pane .photo-choices { bottom: 12px; }
+  .map-layout.is-split .map-stage { right: 10px; bottom: 68px; width: calc(100vw - 20px); height: 36vh; }
+  .map-layout.is-split .map-inset-button { top: 148px; right: 10px; bottom: auto; }
+}
