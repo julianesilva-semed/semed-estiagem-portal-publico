@@ -77,7 +77,7 @@
       const counts = [];
       if (school.photos.length) counts.push(school.photos.length + (school.photos.length === 1 ? ' foto' : ' fotos'));
       if (school.videos.length) counts.push(school.videos.length + (school.videos.length === 1 ? ' vídeo' : ' vídeos'));
-      const meta = make('span', 'map-school-status', counts.join(' · ') || 'Sem mídias');
+      const meta = make('span', 'map-school-status', counts.join(' · ') || 'Sem fotos 360°');
       meta.classList.add(counts.length ? 'has' : 'missing');
       button.append(title, meta);
       button.addEventListener('click', () => selectSchool(school.id, true));
@@ -177,7 +177,7 @@
     const labels = [];
     if (school.photos.length) labels.push(school.photos.length + (school.photos.length === 1 ? ' foto' : ' fotos'));
     if (school.videos.length) labels.push(school.videos.length + (school.videos.length === 1 ? ' vídeo' : ' vídeos'));
-    const status = make('span', 'detail-status', labels.join(' · ') || 'Sem mídias vinculadas');
+    const status = make('span', 'detail-status', labels.join(' · ') || 'Sem fotos 360° vinculadas');
     status.classList.add(media.length ? 'has' : 'missing');
     const close = make('button', 'detail-close', '×');
     close.type = 'button';
@@ -187,12 +187,12 @@
     detailElement.append(top);
     if (school.address && !media.length) detailElement.append(make('p', 'detail-address', school.address));
     if (!media.length) {
-      detailElement.append(make('p', 'detail-empty', 'Esta unidade não possui foto ou vídeo vinculado no catálogo local.'));
+      detailElement.append(make('p', 'detail-empty', 'Esta unidade não possui foto 360° nesta publicação.'));
       return;
     }
     const holder = make('div', 'photo-viewer');
     holder.id = 'photo-viewer';
-    holder.setAttribute('aria-label', 'Visualizador de fotos e vídeos');
+    holder.setAttribute('aria-label', 'Visualizador de fotos 360°');
     detailElement.append(holder);
     const controls = make('div', 'photo-controls');
     const previous = make('button', 'photo-nav', 'Anterior');
@@ -299,7 +299,7 @@
         fillColor: hasPhotos ? '#087b78' : hasVideos ? '#8b65d8' : '#d08225',
         fillOpacity: .9
       });
-      const mediaText = [hasPhotos ? school.photos.length + ' fotos' : '', hasVideos ? school.videos.length + ' vídeos' : ''].filter(Boolean).join(' · ') || 'sem mídias';
+      const mediaText = [hasPhotos ? school.photos.length + ' fotos' : '', hasVideos ? school.videos.length + ' vídeos' : ''].filter(Boolean).join(' · ') || 'sem fotos 360°';
       marker.bindTooltip(school.name + ' · ' + mediaText);
       const popup = make('div', 'school-popup');
       popup.append(make('strong', '', school.name));
