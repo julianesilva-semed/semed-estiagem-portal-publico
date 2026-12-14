@@ -101,20 +101,56 @@
   }
 
   function locationCard(school) {
+    const info = window.schoolMetadata2022?.[school.id];
+    const lat = info?.lat ?? school.lat;
+    const lon = info?.lon ?? school.lon;
     const card = make('div', 'location-card');
     card.id = 'location-card';
     card.hidden = true;
-    card.append(make('strong', '', school.name));
-    card.append(make('p', '', school.address || 'Localização sem endereço informado'));
-    card.append(make('p', 'location-coordinates',
-      school.lat.toFixed(6) + ', ' + school.lon.toFixed(6)));
-    const mapsLink = make('a', '', 'Abrir no Google Maps ↗');
+    card.append(make('strong', '', info?.name || school.name));
+    card.append(make('p', 'location-source', info ? 'Cadastro municipal · base de 2022' : 'Cadastro do portal'));
+    const details = make('dl', 'location-details');
+    const field = (label, value) => {
+      if (!value) return;
+      details.append(make('dt', '', label), make('dd', '', value));
+    };
+    field('Endereço', info?.address || school.address || 'Não informado');
+    if (info) {
+      field('Bairro / região', [info.neighborhood, info.region].filter(Boolean).join(' · '));
+      field('Distrito', info.district);
+      field('Modalidade', info.modality);
+      field('Situação em 2022', info.status);
+      field('SIGEAM / INEP', [info.sigeam, info.inep].filter(Boolean).join(' / '));
+    }
+    field('Coordenadas', lat.toFixed(6) + ', ' + lon.toFixed(6));
+    card.append(details);
+    const relative = make('p', 'location-relative');
+    relative.id = 'location-relative';
+    card.append(relative);
+    if (info) card.append(make('p', 'location-caveat', 'O prédio não foi identificado visualmente nesta imagem. A direção usa o ponto cadastral e o GPS da foto.'));
+    const mapsLink = make('a', '', 'Ver ponto cadastral no mapa ↗');
     mapsLink.href = 'https://www.google.com/maps/search/?api=1&query=' +
-      encodeURIComponent(school.lat + ',' + school.lon);
+      encodeURIComponent(lat + ',' + lon);
     mapsLink.target = '_blank';
     mapsLink.rel = 'noopener';
     card.append(mapsLink);
     return card;
+  }
+
+  function photoRelation(school, photo) {
+    const info = window.schoolMetadata2022?.[school.id];
+    if (!info || !Number.isFinite(photo.lat) || !Number.isFinite(photo.lon)) return '';
+    const radians = Math.PI / 180;
+    const north = (info.lat - photo.lat) * radians * 6371000;
+    const east = (info.lon - photo.lon) * radians * 6371000 *
+      Math.cos((info.lat + photo.lat) * radians / 2);
+    const meters = Math.round(Math.hypot(north, east));
+    if (meters < 30) return 'Ponto cadastral a menos de 30 m do GPS da foto.';
+    const bearing = (Math.atan2(east, north) / radians + 360) % 360;
+    const directions = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'];
+    const direction = directions[Math.round(bearing / 45) % 8];
+    return 'Do GPS da foto ao ponto cadastral: cerca de ' + meters.toLocaleString('pt-BR') +
+      ' m, direção ' + direction + ' (' + Math.round(bearing) + '°).';
   }
 
   function showMedia(school, index) {
@@ -130,8 +166,10 @@
     holder.replaceChildren();
     const locationButton = document.getElementById('location-button');
     const card = document.getElementById('location-card');
+    const relative = document.getElementById('location-relative');
     if (card) card.hidden = true;
     if (locationButton) locationButton.setAttribute('aria-expanded', 'false');
+    if (relative) relative.textContent = kind === 'photo' ? photoRelation(school, data) : '';
     detailElement.classList.toggle('is-video', kind === 'video');
     detailTitle.textContent = school.name;
     original.href = data.href;

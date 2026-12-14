@@ -481,7 +481,9 @@ footer { border-top-color: #233149; color: #91a3ba; }
   z-index: 21;
   top: 176px;
   left: 86px;
-  width: min(340px, calc(100vw - 110px));
+  width: min(390px, calc(100vw - 110px));
+  max-height: min(620px, calc(100dvh - 240px));
+  overflow-y: auto;
   padding: 16px 18px;
   border: 1px solid rgba(232,241,247,.55);
   border-radius: 12px;
@@ -492,7 +494,12 @@ footer { border-top-color: #233149; color: #91a3ba; }
 }
 .location-card strong { display: block; line-height: 1.3; }
 .location-card p { margin: 8px 0; color: #d6e5ef; }
-.location-card .location-coordinates { font-variant-numeric: tabular-nums; font-size: .88rem; }
+.location-card .location-source { color: #f0c45d; font-size: .82rem; font-weight: 700; }
+.location-details { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 5px 10px; margin: 12px 0; font-size: .87rem; }
+.location-details dt { color: #a9c2d1; }
+.location-details dd { margin: 0; overflow-wrap: anywhere; }
+.location-card .location-relative { padding-top: 9px; border-top: 1px solid #415366; font-size: .87rem; font-weight: 700; }
+.location-card .location-caveat { font-size: .78rem; color: #b8cbd9; }
 .location-card a { display: inline-block; margin-top: 5px; font-weight: 700; }
 .map-layout.is-split .photo-pane .detail-panel.no-photo .location-button { top: 24px; left: auto; right: 24px; }
 .map-layout.is-split .photo-pane .detail-panel.no-photo .location-card { top: 82px; left: auto; right: 24px; }
@@ -504,7 +511,8 @@ footer { border-top-color: #233149; color: #91a3ba; }
     width: calc(100% - 20px);
   }
   .location-button { top: 148px; left: 10px; width: 46px; height: 46px; }
-  .location-card { top: 148px; left: 66px; width: calc(100vw - 76px); }
+  .location-card { top: 202px; left: 10px; width: calc(100vw - 20px); max-height: calc(100dvh - 290px); }
+  .location-details { grid-template-columns: 90px minmax(0, 1fr); }
   .map-layout.is-split .photo-pane .photo-controls { bottom: 70px; }
   .map-layout.is-split .photo-pane .photo-choices { bottom: 12px; }
   .map-layout.is-split .map-stage { right: 10px; bottom: 68px; width: calc(100vw - 20px); height: 36vh; }
