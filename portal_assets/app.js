@@ -194,8 +194,14 @@
     const card = document.getElementById('location-card');
     // Posição do telhado em cada panorama, em graus.
     const pontos = {
-      escola_rural_2: { arquivo: 'em_estrela_da_manha_dji_0900.jpg', yaw: -134.65, pitch: -31.82 },
-      escola_rural_3: { arquivo: 'dji_0123.jpg', yaw: -12.13, pitch: -21.0 }
+      escola_rural_2: {
+        arquivo: 'em_estrela_da_manha_dji_0900.jpg', yaw: -134.65, pitch: -31.82,
+        vistaInicial: { hfov: 105, yaw: -112, pitch: -16 }
+      },
+      escola_rural_3: {
+        arquivo: 'dji_0123.jpg', yaw: -12.13, pitch: -21.0,
+        vistaInicial: { hfov: 105, yaw: 10, pitch: -12 }
+      }
     };
     const ponto = kind === 'photo' && data.type === '360' && pontos[school.id];
     const marcado = ponto && data.href.toLowerCase().endsWith('/' + ponto.arquivo);
@@ -249,10 +255,9 @@
           showZoomCtrl: true,
           showFullscreenCtrl: true,
           compass: false,
-          hfov: marcado ? 45 : 90,
+          hfov: 90,
           ...(marcado && locationButton ? {
-            yaw: ponto.yaw,
-            pitch: ponto.pitch + 1.82,
+            ...ponto.vistaInicial,
             hotSpots: [{
               yaw: ponto.yaw,
               pitch: ponto.pitch,
