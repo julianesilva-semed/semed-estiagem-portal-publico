@@ -109,6 +109,21 @@
     card.hidden = true;
     card.append(make('strong', '', info?.name || school.name));
     card.append(make('p', 'location-source', info ? 'Cadastro municipal · base de 2022' : 'Cadastro do portal'));
+    if (school.id === 'escola_rural_2') {
+      const link = make('a', 'school-photo');
+      link.href = new URL('./portal_assets/estrela-da-manha.jpg', location.href).href;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.title = 'Abrir foto em tamanho original';
+      const image = make('img', '');
+      image.alt = 'Vista aérea da E.M. Estrela da Manhã e do acesso pelo rio';
+      image.loading = 'lazy';
+      image.src = link.href;
+      image.style.cssText = 'display:block;width:100%;height:auto;border-radius:9px;margin:12px 0';
+      link.append(image);
+      card.append(link);
+      card.style.overflowY = 'auto';
+    }
     const details = make('dl', 'location-details');
     const field = (label, value) => {
       if (!value) return;
@@ -165,7 +180,18 @@
     const photoButtons = document.querySelectorAll('.photo-choice');
     holder.replaceChildren();
     const locationButton = document.getElementById('location-button');
+    if (locationButton) {
+      const segundaFotoEstrela = school.id === 'escola_rural_2' && kind === 'photo' &&
+        /\/em_estrela_da_manha_DJI_0904\.jpg$/i.test(data.href);
+      locationButton.style.display = segundaFotoEstrela ? 'none' : '';
+    }
     const card = document.getElementById('location-card');
+    const estrela = kind === 'photo' && school.id === 'escola_rural_2' &&
+      /\/em_estrela_da_manha_DJI_0900\.jpg$/i.test(data.href);
+    const caveat = card?.querySelector('.location-caveat');
+    if (caveat) caveat.textContent = estrela
+      ? 'O marcador indica o prédio na foto. As coordenadas são do cadastro municipal.'
+      : 'O prédio não foi identificado visualmente nesta imagem. A direção usa o ponto cadastral e o GPS da foto.';
     const relative = document.getElementById('location-relative');
     if (card) card.hidden = true;
     if (locationButton) locationButton.setAttribute('aria-expanded', 'false');
@@ -203,6 +229,7 @@
     }
     if (photo.type === '360' && location.protocol !== 'file:' && window.pannellum) {
       try {
+        // Centro do telhado na foto equiretangular DJI_0900 (4096 × 2048).
         viewer = window.pannellum.viewer(holder, {
           type: 'equirectangular',
           panorama: photo.href,
@@ -210,7 +237,35 @@
           showZoomCtrl: true,
           showFullscreenCtrl: true,
           compass: false,
-          hfov: 90,
+          hfov: estrela ? 45 : 90,
+          ...(estrela && locationButton ? {
+            yaw: -134.65,
+            pitch: -30,
+            hotSpots: [{
+              yaw: -134.65,
+              pitch: -31.82,
+              cssClass: 'school-pin',
+              createTooltipFunc(anchor) {
+                const pin = locationButton.cloneNode(false);
+                pin.removeAttribute('id');
+                pin.style.cssText = 'position:static;margin:0;padding:0;width:48px;height:54px;border:0;background:transparent;box-shadow:none;translate:0 calc(-50% - 15px);transform-origin:bottom center';
+                pin.innerHTML = `<svg viewBox="0 0 40 52" aria-hidden="true" focusable="false"
+                    style="width:40px;height:52px;filter:drop-shadow(0 2px 3px #0009)">
+                  <path d="M20 50C17 46 2 30 2 20a18 18 0 1 1 36 0c0 10-15 26-18 30Z"
+                    fill="#e33128" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+                  <circle cx="20" cy="20" r="7" fill="white"/>
+                </svg>`;
+                pin.addEventListener('click', event => {
+                  event.stopPropagation();
+                  locationButton.click();
+                });
+                anchor.append(pin);
+                queueMicrotask(() => {
+                  if (holder.contains(pin)) locationButton.style.display = 'none';
+                });
+              }
+            }]
+          } : {}),
           minHfov: 45,
           maxHfov: 120
         });
@@ -257,6 +312,7 @@
     locationButton.addEventListener('click', () => {
       card.hidden = !card.hidden;
       locationButton.setAttribute('aria-expanded', String(!card.hidden));
+      detailElement.querySelector('.school-pin button')?.setAttribute('aria-expanded', String(!card.hidden));
     });
     detailElement.append(locationButton, card);
     if (school.address && !media.length) detailElement.append(make('p', 'detail-address', school.address));
