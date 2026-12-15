@@ -22,6 +22,13 @@
   const reportsNav = document.getElementById('nav-reports');
   const schools = JSON.parse(dataElement.textContent);
   const byId = new Map(schools.map(school => [school.id, school]));
+  // Abrir a Francisco Coelho no panorama com o marcador da escola.
+  const fotosCoelho = byId.get('escola_rural_3')?.photos || [];
+  const primeira = fotosCoelho.findIndex(foto => /\/dji_0118\.jpg$/i.test(foto.href));
+  const segunda = fotosCoelho.findIndex(foto => /\/dji_0123\.jpg$/i.test(foto.href));
+  if (primeira >= 0 && segunda > primeira) {
+    [fotosCoelho[primeira], fotosCoelho[segunda]] = [fotosCoelho[segunda], fotosCoelho[primeira]];
+  }
   const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
   let selected = null;
   let viewer = null;
@@ -109,14 +116,18 @@
     card.hidden = true;
     card.append(make('strong', '', info?.name || school.name));
     card.append(make('p', 'location-source', info ? 'Cadastro municipal · base de 2022' : 'Cadastro do portal'));
-    if (school.id === 'escola_rural_2') {
+    const fotoFicha = {
+      escola_rural_2: { arquivo: 'estrela-da-manha.jpg', alt: 'Vista aérea da E.M. Estrela da Manhã e do acesso pelo rio' },
+      escola_rural_3: { arquivo: 'francisco-coelho.jpg', alt: 'Fachada da E.M. Francisco Coelho' }
+    }[school.id];
+    if (fotoFicha) {
       const link = make('a', 'school-photo');
-      link.href = new URL('./portal_assets/estrela-da-manha.jpg', location.href).href;
+      link.href = new URL('./portal_assets/' + fotoFicha.arquivo, location.href).href;
       link.target = '_blank';
       link.rel = 'noopener';
       link.title = 'Abrir foto em tamanho original';
       const image = make('img', '');
-      image.alt = 'Vista aérea da E.M. Estrela da Manhã e do acesso pelo rio';
+      image.alt = fotoFicha.alt;
       image.loading = 'lazy';
       image.src = link.href;
       image.style.cssText = 'display:block;width:100%;height:auto;border-radius:9px;margin:12px 0';
@@ -180,16 +191,17 @@
     const photoButtons = document.querySelectorAll('.photo-choice');
     holder.replaceChildren();
     const locationButton = document.getElementById('location-button');
-    if (locationButton) {
-      const segundaFotoEstrela = school.id === 'escola_rural_2' && kind === 'photo' &&
-        /\/em_estrela_da_manha_DJI_0904\.jpg$/i.test(data.href);
-      locationButton.style.display = segundaFotoEstrela ? 'none' : '';
-    }
     const card = document.getElementById('location-card');
-    const estrela = kind === 'photo' && school.id === 'escola_rural_2' &&
-      /\/em_estrela_da_manha_DJI_0900\.jpg$/i.test(data.href);
+    // Posição do telhado em cada panorama, em graus.
+    const pontos = {
+      escola_rural_2: { arquivo: 'em_estrela_da_manha_dji_0900.jpg', yaw: -134.65, pitch: -31.82 },
+      escola_rural_3: { arquivo: 'dji_0123.jpg', yaw: -12.13, pitch: -21.0 }
+    };
+    const ponto = kind === 'photo' && data.type === '360' && pontos[school.id];
+    const marcado = ponto && data.href.toLowerCase().endsWith('/' + ponto.arquivo);
+    if (locationButton) locationButton.style.display = ponto && !marcado ? 'none' : '';
     const caveat = card?.querySelector('.location-caveat');
-    if (caveat) caveat.textContent = estrela
+    if (caveat) caveat.textContent = marcado
       ? 'O marcador indica o prédio na foto. As coordenadas são do cadastro municipal.'
       : 'O prédio não foi identificado visualmente nesta imagem. A direção usa o ponto cadastral e o GPS da foto.';
     const relative = document.getElementById('location-relative');
@@ -229,7 +241,7 @@
     }
     if (photo.type === '360' && location.protocol !== 'file:' && window.pannellum) {
       try {
-        // Centro do telhado na foto equiretangular DJI_0900 (4096 × 2048).
+
         viewer = window.pannellum.viewer(holder, {
           type: 'equirectangular',
           panorama: photo.href,
@@ -237,13 +249,13 @@
           showZoomCtrl: true,
           showFullscreenCtrl: true,
           compass: false,
-          hfov: estrela ? 45 : 90,
-          ...(estrela && locationButton ? {
-            yaw: -134.65,
-            pitch: -30,
+          hfov: marcado ? 45 : 90,
+          ...(marcado && locationButton ? {
+            yaw: ponto.yaw,
+            pitch: ponto.pitch + 1.82,
             hotSpots: [{
-              yaw: -134.65,
-              pitch: -31.82,
+              yaw: ponto.yaw,
+              pitch: ponto.pitch,
               cssClass: 'school-pin',
               createTooltipFunc(anchor) {
                 const pin = locationButton.cloneNode(false);
