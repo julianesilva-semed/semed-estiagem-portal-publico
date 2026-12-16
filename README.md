@@ -3,3 +3,9 @@
 Versão pública estática do mapa de 85 unidades educacionais, com 55 fotos panorâmicas em 26 unidades. As fichas da E.M. Estrela da Manhã e da E.M. Francisco Coelho incluem uma foto adicional cada. Outras fotos planas, vídeos, banco de dados e arquivos de edição não fazem parte deste repositório.
 
 As panorâmicas são cópias reduzidas para navegação na web; os originais permanecem no acervo da SEMED.
+
+Para visualizar as fotos 360° no computador, dê dois cliques em `abrir_portal_360.bat`. O navegador abrirá o portal em um endereço local. Abrir `index.html` diretamente não carrega as panorâmicas. Mantenha a janela do servidor aberta durante a visita e pressione Ctrl+C para encerrá-la.
+
+Cada escola tem um endereço próprio em `escolas/<nome-da-escola>/`. O portal atualiza o endereço ao selecionar um ponto no mapa ou uma escola na lista; links diretos abrem a mesma visita 360° (ou o aviso de acervo pendente).
+
+Após alterar `index.html` ou o cadastro de escolas, execute `node gerar_rotas_escolas.mjs` para atualizar as 85 páginas e `portal_assets/escolas_rotas.js`. A publicação continua manual; este comando modifica somente os arquivos locais.

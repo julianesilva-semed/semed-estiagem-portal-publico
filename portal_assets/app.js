@@ -22,6 +22,26 @@
   const reportsNav = document.getElementById('nav-reports');
   const schools = JSON.parse(dataElement.textContent);
   const byId = new Map(schools.map(school => [school.id, school]));
+  const schoolRoutes = window.schoolRoutes || {};
+  const routeIds = new Map(Object.entries(schoolRoutes).map(([id, slug]) => [slug, id]));
+  const schoolsPath = new URL('escolas/', document.baseURI).pathname;
+  const portalUrl = new URL('./', document.baseURI);
+
+  function schoolIdFromUrl() {
+    const path = location.pathname;
+    if (path.startsWith(schoolsPath)) {
+      const slug = path.slice(schoolsPath.length).replace(/\/?(?:index\.html)?$/, '');
+      return routeIds.get(slug) || null;
+    }
+    const legacyId = new URLSearchParams(location.search).get('school');
+    return byId.has(legacyId) ? legacyId : null;
+  }
+
+  function setSchoolUrl(id) {
+    const url = id ? new URL('escolas/' + schoolRoutes[id] + '/', document.baseURI) : new URL(portalUrl);
+    if (!id) url.hash = location.hash;
+    if (url.href !== location.href) history.pushState({ school: id }, '', url);
+  }
   // Abrir a Francisco Coelho no panorama com o marcador da escola.
   const fotosCoelho = byId.get('escola_rural_3')?.photos || [];
   const primeira = fotosCoelho.findIndex(foto => /\/dji_0118\.jpg$/i.test(foto.href));
@@ -128,7 +148,7 @@
     }[school.id];
     if (fotoFicha) {
       const link = make('a', 'school-photo');
-      link.href = new URL('./portal_assets/' + fotoFicha.arquivo, location.href).href;
+      link.href = new URL('./portal_assets/' + fotoFicha.arquivo, document.baseURI).href;
       link.target = '_blank';
       link.rel = 'noopener';
       link.title = 'Abrir foto em tamanho original';
@@ -190,6 +210,7 @@
     activeMedia = index;
     clearViewer();
     const { kind, data } = media[index];
+    const mediaUrl = new URL(data.href, document.baseURI).href;
     const holder = document.getElementById('photo-viewer');
     const caption = document.getElementById('photo-caption');
     const detailTitle = document.getElementById('detail-title');
@@ -228,7 +249,7 @@
     if (relative) relative.textContent = kind === 'photo' ? photoRelation(school, data) : '';
     detailElement.classList.toggle('is-video', kind === 'video');
     detailTitle.textContent = school.name;
-    original.href = data.href;
+    original.href = mediaUrl;
     original.textContent = kind === 'video' ? 'Abrir vídeo original' : 'Abrir foto 360°';
     photoButtons.forEach((button, i) => button.setAttribute('aria-pressed', i === index ? 'true' : 'false'));
     if (kind === 'video') {
@@ -236,7 +257,7 @@
       video.controls = true;
       video.preload = 'metadata';
       video.playsInline = true;
-      video.src = data.href;
+      video.src = mediaUrl;
       video.setAttribute('aria-label', data.title);
       holder.append(video);
       const videoIndex = index - school.photos.length + 1;
@@ -262,7 +283,7 @@
 
         viewer = window.pannellum.viewer(holder, {
           type: 'equirectangular',
-          panorama: photo.href,
+          panorama: mediaUrl,
           autoLoad: true,
           showZoomCtrl: true,
           showFullscreenCtrl: true,
@@ -310,7 +331,7 @@
       }
     }
     const image = make('img', 'flat-photo');
-    image.src = photo.href;
+    image.src = mediaUrl;
     image.alt = photo.title;
     holder.append(image);
   }
@@ -389,8 +410,9 @@
     showMedia(school, firstPanorama >= 0 ? firstPanorama : 0);
   }
 
-  function closeSelection() {
+  function closeSelection(updateUrl = true) {
     if (!selected) return;
+    if (updateUrl) setSchoolUrl(null);
     clearViewer();
     selected = null;
     photoPane.hidden = true;
@@ -408,9 +430,10 @@
     }
   }
 
-  function selectSchool(id, moveMap) {
+  function selectSchool(id, moveMap, updateUrl = true) {
     const school = byId.get(id);
     if (!school) return;
+    if (updateUrl) setSchoolUrl(id);
     selected = id;
     layoutElement.classList.add('is-split');
     document.body.classList.add('photo-open');
@@ -544,6 +567,12 @@
     if (map) map.fitBounds(L.latLngBounds(schools.map(school => [school.lat, school.lon])).pad(.08));
   });
   window.addEventListener('hashchange', showEnvironment);
+  window.addEventListener('popstate', () => {
+    const id = schoolIdFromUrl();
+    if (id) selectSchool(id, true, false);
+    else closeSelection(false);
+    showEnvironment();
+  });
   window.addEventListener('resize', () => {
     requestAnimationFrame(() => {
       if (map && !mapView.hidden) map.invalidateSize();
@@ -558,7 +587,7 @@
   } else {
     folderLink.hidden = true;
   }
-  const initialId = new URLSearchParams(location.search).get('school');
-  if (initialId && byId.has(initialId)) selectSchool(initialId, true);
+  const initialId = schoolIdFromUrl();
+  if (initialId) selectSchool(initialId, true, false);
   showEnvironment();
 })();
