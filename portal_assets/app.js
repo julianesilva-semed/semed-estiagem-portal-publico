@@ -29,6 +29,12 @@
   if (primeira >= 0 && segunda > primeira) {
     [fotosCoelho[primeira], fotosCoelho[segunda]] = [fotosCoelho[segunda], fotosCoelho[primeira]];
   }
+  // A DJI_0935 mostra a comunidade Ebenezer mais perto do ponto cadastral.
+  const fotosEbenezer = byId.get('escola_rural_1')?.photos || [];
+  const indiceEbenezer = fotosEbenezer.findIndex(photo => /\/em_ebenezer_DJI_0935\.JPG$/i.test(photo.href));
+  if (indiceEbenezer > 0) {
+    [fotosEbenezer[0], fotosEbenezer[indiceEbenezer]] = [fotosEbenezer[indiceEbenezer], fotosEbenezer[0]];
+  }
   const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
   let selected = null;
   let viewer = null;
@@ -192,8 +198,12 @@
     holder.replaceChildren();
     const locationButton = document.getElementById('location-button');
     const card = document.getElementById('location-card');
-    // Posição do telhado em cada panorama, em graus.
+    // Posição dos marcadores nos panoramas, em graus.
     const pontos = {
+      escola_rural_1: {
+        arquivo: 'em_ebenezer_dji_0935.jpg', yaw: -84, pitch: -21,
+        vistaInicial: { hfov: 90, yaw: -84, pitch: -13 }, aproximado: true
+      },
       escola_rural_2: {
         arquivo: 'em_estrela_da_manha_dji_0900.jpg', yaw: -134.65, pitch: -31.82,
         vistaInicial: { hfov: 105, yaw: -112, pitch: -16 }
@@ -208,7 +218,9 @@
     if (locationButton) locationButton.style.display = ponto && !marcado ? 'none' : '';
     const caveat = card?.querySelector('.location-caveat');
     if (caveat) caveat.textContent = marcado
-      ? 'O marcador indica o prédio na foto. As coordenadas são do cadastro municipal.'
+      ? (ponto.aproximado
+        ? 'O marcador indica a posição aproximada do ponto cadastral na foto; o prédio da escola não foi confirmado visualmente.'
+        : 'O marcador indica o prédio na foto. As coordenadas são do cadastro municipal.')
       : 'O prédio não foi identificado visualmente nesta imagem. A direção usa o ponto cadastral e o GPS da foto.';
     const relative = document.getElementById('location-relative');
     if (card) card.hidden = true;
@@ -265,6 +277,10 @@
               createTooltipFunc(anchor) {
                 const pin = locationButton.cloneNode(false);
                 pin.removeAttribute('id');
+                if (ponto.aproximado) {
+                  pin.title = 'Posição aproximada da E.M. Ebenezer';
+                  pin.setAttribute('aria-label', pin.title);
+                }
                 pin.style.cssText = 'position:static;margin:0;padding:0;width:48px;height:54px;border:0;background:transparent;box-shadow:none;translate:0 calc(-50% - 15px);transform-origin:bottom center';
                 pin.innerHTML = `<svg viewBox="0 0 40 52" aria-hidden="true" focusable="false"
                     style="width:40px;height:52px;filter:drop-shadow(0 2px 3px #0009)">
