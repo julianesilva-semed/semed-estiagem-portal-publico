@@ -201,7 +201,7 @@
     // Posição dos marcadores nos panoramas, em graus.
     const pontos = {
       escola_rural_1: {
-        arquivo: 'em_ebenezer_dji_0935.jpg', yaw: -84, pitch: -21,
+        arquivo: 'em_ebenezer_dji_0935.jpg', yaw: -77.96, pitch: -31.64,
         vistaInicial: { hfov: 90, yaw: -84, pitch: -13 }, aproximado: true
       },
       escola_rural_2: {
@@ -282,6 +282,7 @@
                   pin.setAttribute('aria-label', pin.title);
                 }
                 pin.style.cssText = 'position:static;margin:0;padding:0;width:48px;height:54px;border:0;background:transparent;box-shadow:none;translate:0 calc(-50% - 15px);transform-origin:bottom center';
+                if (ponto.aproximado) pin.style.translate = '0 -50%';
                 pin.innerHTML = `<svg viewBox="0 0 40 52" aria-hidden="true" focusable="false"
                     style="width:40px;height:52px;filter:drop-shadow(0 2px 3px #0009)">
                   <path d="M20 50C17 46 2 30 2 20a18 18 0 1 1 36 0c0 10-15 26-18 30Z"
