@@ -3,11 +3,20 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+let index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const match = index.match(/<script id="map-data" type="application\/json">([^<]+)<\/script>/);
 if (!match) throw new Error('Dados das escolas não encontrados em index.html');
 
 const schools = JSON.parse(match[1]);
+const headings = JSON.parse(fs.readFileSync(path.join(root, 'portal_assets', 'panorama_headings.json'), 'utf8'));
+for (const school of schools) {
+  for (const photo of school.photos) {
+    if (photo.type === '360' && Number.isFinite(headings[photo.title])) photo.heading = headings[photo.title];
+    else delete photo.heading;
+  }
+}
+index = index.replace(match[0], `<script id="map-data" type="application/json">${JSON.stringify(schools).replace(/</g, '\\u003c')}</script>`);
+fs.writeFileSync(path.join(root, 'index.html'), index);
 const routes = {};
 const used = new Set();
 for (const school of schools) {

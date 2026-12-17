@@ -64,6 +64,8 @@
   let satellite = null;
   let streets = null;
   let mapInsetOpen = false;
+  let directionMarker = null;
+  let directionFrame = 0;
 
   function make(tag, className, text) {
     const element = document.createElement(tag);
@@ -122,10 +124,55 @@
   }
 
   function clearViewer() {
+    if (directionFrame) cancelAnimationFrame(directionFrame);
+    directionFrame = 0;
+    if (directionMarker && map) map.removeLayer(directionMarker);
+    directionMarker = null;
     if (viewer) {
       try { viewer.destroy(); } catch (_) {}
       viewer = null;
     }
+  }
+
+  function focusInsetMap() {
+    if (!map) return;
+    const school = byId.get(selected);
+    if (!school) return;
+    if (directionMarker) {
+      map.fitBounds(L.latLngBounds([directionMarker.getLatLng(), [school.lat, school.lon]]), {
+        padding: [44, 44], maxZoom: 15
+      });
+    } else {
+      map.setView([school.lat, school.lon], Math.max(map.getZoom(), 13));
+    }
+  }
+
+  function followPanoramaDirection(photo) {
+    if (!map || !Number.isFinite(photo.heading) ||
+        !Number.isFinite(photo.lat) || !Number.isFinite(photo.lon)) return;
+    const icon = L.divIcon({
+      className: 'photo-direction-icon',
+      iconSize: [48, 48],
+      iconAnchor: [24, 24],
+      html: `<span class="photo-direction-disc"><svg class="photo-direction-arrow" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M14 9 39 21q3 2 0 5L14 39q-3 1-2-3l8-11q1-1 0-2l-8-11q-1-4 2-3Z"/></svg></span>`
+    });
+    directionMarker = L.marker([photo.lat, photo.lon], { icon, interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
+    if (mapInsetOpen) requestAnimationFrame(() => {
+      map.invalidateSize();
+      focusInsetMap();
+    });
+    const arrow = directionMarker.getElement().querySelector('.photo-direction-arrow');
+    let lastYaw = NaN;
+    const update = () => {
+      if (!viewer || !directionMarker) return;
+      const yaw = viewer.getYaw();
+      if (yaw !== lastYaw) {
+        arrow.style.transform = `rotate(${photo.heading + yaw - 90}deg)`;
+        lastYaw = yaw;
+      }
+      directionFrame = requestAnimationFrame(update);
+    };
+    update();
   }
 
   function mediaFor(school) {
@@ -278,6 +325,9 @@
     if (photo.type === '360' && location.protocol === 'file:') {
       caption.append(make('span', 'photo-hint', 'Use o iniciador local para explorar em 360°'));
     }
+    if (photo.type === '360' && !Number.isFinite(photo.heading)) {
+      caption.append(make('span', 'photo-hint', 'Orientação indisponível nesta foto'));
+    }
     if (photo.type === '360' && location.protocol !== 'file:' && window.pannellum) {
       try {
 
@@ -287,7 +337,8 @@
           autoLoad: true,
           showZoomCtrl: true,
           showFullscreenCtrl: true,
-          compass: false,
+          compass: Number.isFinite(photo.heading),
+          northOffset: Number.isFinite(photo.heading) ? photo.heading : 0,
           hfov: 90,
           ...(marcado && locationButton ? {
             ...ponto.vistaInicial,
@@ -324,6 +375,7 @@
           minHfov: 45,
           maxHfov: 120
         });
+        followPanoramaDirection(photo);
         return;
       } catch (error) {
         clearViewer();
@@ -447,9 +499,9 @@
     if (map) {
       requestAnimationFrame(() => {
         map.invalidateSize();
-        if (moveMap) map.flyTo([school.lat, school.lon], Math.max(map.getZoom(), 15), { duration: .7 });
-        markers.get(id).bringToFront();
-        if (mapInsetOpen) markers.get(id).openPopup();
+        const schoolMarker = markers.get(id);
+        if (map.hasLayer(schoolMarker)) schoolMarker.bringToFront();
+        if (mapInsetOpen && map.hasLayer(schoolMarker)) schoolMarker.openPopup();
       });
     }
   }
@@ -545,8 +597,7 @@
     mapInsetButton.textContent = mapInsetOpen ? '× Fechar mapa' : '⌖ Ver mapa';
     if (mapInsetOpen && map) requestAnimationFrame(() => {
       map.invalidateSize();
-      const school = byId.get(selected);
-      if (school) map.setView([school.lat, school.lon], Math.max(map.getZoom(), 13));
+      focusInsetMap();
     });
   });
   layoutElement.append(mapInsetButton);
@@ -588,6 +639,9 @@
     folderLink.hidden = true;
   }
   const initialId = schoolIdFromUrl();
+  if (initialId && new URLSearchParams(location.search).has('school') && !location.pathname.startsWith(schoolsPath)) {
+    history.replaceState({ school: initialId }, '', new URL('escolas/' + schoolRoutes[initialId] + '/', document.baseURI));
+  }
   if (initialId) selectSchool(initialId, true, false);
   showEnvironment();
 })();

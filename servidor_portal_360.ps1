@@ -32,6 +32,10 @@ try {
     while ($true) {
         $client = $listener.AcceptTcpClient()
         try {
+            # Evita que uma conexao abandonada bloqueie as proximas visitas.
+            if (-not $client.Client.Poll(200000, [Net.Sockets.SelectMode]::SelectRead)) { continue }
+            $client.ReceiveTimeout = 3000
+            $client.SendTimeout = 10000
             $stream = $client.GetStream()
             $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::ASCII, $false, 1024, $true)
             $request = $reader.ReadLine()
