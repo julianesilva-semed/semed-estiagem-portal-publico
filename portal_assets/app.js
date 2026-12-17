@@ -190,6 +190,7 @@
     card.append(make('strong', '', info?.name || school.name));
     card.append(make('p', 'location-source', info ? 'Cadastro municipal · base de 2022' : 'Cadastro do portal'));
     const fotoFicha = {
+      escola_rural_1: { arquivo: 'ebenezer-DJI_0475.jpg', alt: 'Vista aérea da fachada da E.M. Ebenézer em 2025' },
       escola_rural_2: { arquivo: 'estrela-da-manha.jpg', alt: 'Vista aérea da E.M. Estrela da Manhã e do acesso pelo rio' },
       escola_rural_3: { arquivo: 'francisco-coelho.jpg', alt: 'Fachada da E.M. Francisco Coelho' }
     }[school.id];
