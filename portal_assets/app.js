@@ -22,6 +22,13 @@
   const reportsNav = document.getElementById('nav-reports');
   const schools = JSON.parse(dataElement.textContent);
   const byId = new Map(schools.map(school => [school.id, school]));
+  const elizabeth = byId.get('escola_rural_11');
+  if (elizabeth) {
+    elizabeth.photos = elizabeth.photos.filter(photo => !/DJI_04(27|29)\.JPG$/i.test(photo.href));
+  }
+  const total = schools.reduce((sum, school) => sum + school.photos.length, 0);
+  const resumo = document.querySelector('#resumo p');
+  if (resumo) resumo.textContent = resumo.textContent.replace(/\d+ fotos 360°/, total + ' fotos 360°');
   const schoolRoutes = window.schoolRoutes || {};
   const routeIds = new Map(Object.entries(schoolRoutes).map(([id, slug]) => [slug, id]));
   const schoolsPath = new URL('escolas/', document.baseURI).pathname;
