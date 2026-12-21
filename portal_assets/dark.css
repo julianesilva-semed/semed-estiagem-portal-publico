@@ -483,7 +483,9 @@ footer { border-top-color: #233149; color: #91a3ba; }
 .map-inset-open .photo-viewer .pnlm-compass {
   bottom: calc(min(330px, 40vh, 100dvh - 300px) + 184px);
 }
-.photo-direction-icon { pointer-events: none; }
+.photo-direction-icon { cursor: pointer; }
+.photo-direction-icon:focus-visible .photo-direction-disc,
+.photo-direction-icon:hover .photo-direction-disc { outline: 3px solid #36d1e8; outline-offset: 2px; }
 .photo-direction-disc {
   display: grid;
   place-items: center;
@@ -501,6 +503,25 @@ footer { border-top-color: #233149; color: #91a3ba; }
   height: 31px;
   fill: #e9ecef;
   transform-origin: center;
+}
+.photo-direction-unknown .photo-direction-disc {
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: #fff;
+}
+.photo-filename-tooltip {
+  width: max-content;
+  max-width: min(230px, 45vw);
+  padding: 5px 8px;
+  border: 1px solid #fff;
+  border-radius: 7px;
+  background: rgba(7, 18, 31, .94);
+  color: #fff;
+  font: 700 12px/1.3 system-ui, sans-serif;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 0 2px 7px #000a;
+  pointer-events: none;
 }
 .location-button {
   position: absolute;

@@ -72,6 +72,7 @@
   let streets = null;
   let mapInsetOpen = false;
   let directionMarker = null;
+  let directionLabel = null;
   let directionFrame = 0;
 
   function make(tag, className, text) {
@@ -133,6 +134,8 @@
   function clearViewer() {
     if (directionFrame) cancelAnimationFrame(directionFrame);
     directionFrame = 0;
+    if (directionLabel && map) map.removeLayer(directionLabel);
+    directionLabel = null;
     if (directionMarker && map) map.removeLayer(directionMarker);
     directionMarker = null;
     if (viewer) {
@@ -155,19 +158,44 @@
   }
 
   function followPanoramaDirection(photo) {
-    if (!map || !Number.isFinite(photo.heading) ||
-        !Number.isFinite(photo.lat) || !Number.isFinite(photo.lon)) return;
+    if (!map || !Number.isFinite(photo.lat) || !Number.isFinite(photo.lon)) return;
+    const hasHeading = Number.isFinite(photo.heading);
+    const fileName = decodeURIComponent(new URL(photo.href, document.baseURI).pathname.split('/').pop());
     const icon = L.divIcon({
-      className: 'photo-direction-icon',
+      className: 'photo-direction-icon' + (hasHeading ? '' : ' photo-direction-unknown'),
       iconSize: [48, 48],
       iconAnchor: [24, 24],
-      html: `<span class="photo-direction-disc"><svg class="photo-direction-arrow" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M14 9 39 21q3 2 0 5L14 39q-3 1-2-3l8-11q1-1 0-2l-8-11q-1-4 2-3Z"/></svg></span>`
+      html: hasHeading
+        ? `<span class="photo-direction-disc"><svg class="photo-direction-arrow" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M14 9 39 21q3 2 0 5L14 39q-3 1-2-3l8-11q1-1 0-2l-8-11q-1-4 2-3Z"/></svg></span>`
+        : '<span class="photo-direction-disc" aria-label="Orientação indisponível">?</span>'
     });
-    directionMarker = L.marker([photo.lat, photo.lon], { icon, interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
+    directionMarker = L.marker([photo.lat, photo.lon], {
+      icon, title: 'Mostrar nome da foto', keyboard: true, zIndexOffset: 1000
+    }).addTo(map);
+    directionLabel = L.tooltip({
+      direction: 'auto',
+      offset: [24, 0],
+      className: 'photo-filename-tooltip'
+    }).setLatLng([photo.lat, photo.lon]).setContent(make('span', 'photo-file-name', fileName));
+    const markerElement = directionMarker.getElement();
+    markerElement.setAttribute('role', 'button');
+    markerElement.setAttribute('aria-label', 'Mostrar nome da foto');
+    markerElement.setAttribute('aria-expanded', 'false');
+    let labelVisible = false;
+    directionMarker.on('click', () => {
+      labelVisible = !labelVisible;
+      if (!labelVisible) map.removeLayer(directionLabel);
+      else directionLabel.addTo(map);
+      const action = labelVisible ? 'Ocultar' : 'Mostrar';
+      markerElement.setAttribute('aria-expanded', String(labelVisible));
+      markerElement.setAttribute('aria-label', action + ' nome da foto');
+      markerElement.setAttribute('title', action + ' nome da foto');
+    });
     if (mapInsetOpen) requestAnimationFrame(() => {
       map.invalidateSize();
       focusInsetMap();
     });
+    if (!hasHeading) return;
     const arrow = directionMarker.getElement().querySelector('.photo-direction-arrow');
     let lastYaw = NaN;
     const update = () => {
