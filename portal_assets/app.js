@@ -299,6 +299,27 @@
     const card = document.getElementById('location-card');
     // Posição dos marcadores nos panoramas, em graus.
     const pontos = {
+      // Sem confirmação visual, usamos rumo e altitude do voo em relação ao cadastro.
+      escola_rural_15: { arquivo: 'e_m_santa_luzia_dji_0107.jpg', yaw: 36.59, pitch: -13.17, aproximado: true },
+      escola_rural_20: { arquivo: 'em_sao_jorge_dji_0997.jpg', yaw: 16.99, pitch: -7.35, aproximado: true },
+      escola_rural_28: { arquivo: 'em_manoel_chagas_dji_0965.jpg', yaw: 0.53, pitch: -24.61 },
+      escola_rural_29: { arquivo: 'em_sao_jose_dji_0023.jpg', yaw: -5.36, pitch: -24.96 },
+      escola_rural_30: { arquivo: 'em_sao_lazaro_dji_0425.jpg', yaw: -11.02, pitch: -12.90, aproximado: true },
+      escola_rural_31: { arquivo: 'em_sao_pedro_dji_0029.jpg', yaw: 1.49, pitch: -27.25 },
+      escola_rural_32: { arquivo: 'em_canaa_ii_dji_0040.jpg', yaw: 43.63, pitch: -1.70, aproximado: true },
+      escola_rural_36: { arquivo: 'em_jose_sobreira_dji_0046.jpg', yaw: -93.22, pitch: -4.01, aproximado: true },
+      escola_rural_38: { arquivo: 'e_m_sao_sebastiao_i_dji_0181.jpg', yaw: -2.99, pitch: -22.06 },
+      escola_rural_44: { arquivo: 'em_sao_salvador_dji_0987.jpg', yaw: -0.76, pitch: -14.65, aproximado: true },
+      escola_rural_46: { arquivo: 'em_nossa_senhora_de_nazare_dji_0448.jpg', yaw: 0.26, pitch: -47.11 },
+      escola_rural_48: { arquivo: 'em_luis_alberto_castelo_dji_0976.jpg', yaw: 5.35, pitch: -11.65, aproximado: true },
+      escola_rural_49: { arquivo: 'e_m_indigena_kanata_t-yuna_dji_0192.jpg', yaw: 5.01, pitch: -13.01 },
+      escola_rural_50: { arquivo: 'e_m_indigena_puranga_pisasu_dji_0168.jpg', yaw: -2.64, pitch: -24.79 },
+      escola_rural_54: { arquivo: 'em_figueiredo_pimentel_dji_0909.jpg', yaw: -11.24, pitch: -9.74, aproximado: true },
+      escola_rural_56: { arquivo: 'em_raimunda_brasil_dji_0891.jpg', yaw: 0.83, pitch: -47.11, aproximado: true },
+      escola_rural_59: { arquivo: 'em_profª_dian_kelly_do_nascimento_mota_dji_0050.jpg', yaw: -1.14, pitch: -23.12 },
+      escola_rural_62: { arquivo: 'e_m_rui_barbosa_dji_0151.jpg', yaw: -11.07, pitch: -16.44 },
+      escola_rural_66: { arquivo: 'em_bom_jesus_dji_0909.jpg', yaw: 48.34, pitch: -8.69, aproximado: true },
+      escola_rural_81: { arquivo: 'em_paulo_freire_dji_0953.jpg', yaw: -23.44, pitch: -18.10, aproximado: true },
       // Projeção aproximada do cadastro sobre a margem do igarapé.
       escola_rural_22: {
         arquivo: 'e_m_sao_luiz_gonzaga_dji_0134.jpg',
@@ -388,7 +409,7 @@
           northOffset: Number.isFinite(photo.heading) ? photo.heading : 0,
           hfov: 90,
           ...(marcado && locationButton ? {
-            ...ponto.vistaInicial,
+            ...(ponto.vistaInicial || { yaw: ponto.yaw, pitch: Math.min(0, ponto.pitch + 7), hfov: 90 }),
             hotSpots: [{
               yaw: ponto.yaw,
               pitch: ponto.pitch,
