@@ -299,6 +299,12 @@
     const card = document.getElementById('location-card');
     // Posição dos marcadores nos panoramas, em graus.
     const pontos = {
+      // Projeção aproximada do cadastro sobre a margem do igarapé.
+      escola_rural_22: {
+        arquivo: 'e_m_sao_luiz_gonzaga_dji_0134.jpg',
+        yaw: -7.65, pitch: -11.3, aproximado: true,
+        vistaInicial: { hfov: 90, yaw: -8, pitch: -9 }
+      },
       escola_rural_23: {
         arquivo: 'em_sao_sebastiao_ii_dji_0947.jpg',
         yaw: 8.35, pitch: -41.22,
@@ -391,7 +397,7 @@
                 const pin = locationButton.cloneNode(false);
                 pin.removeAttribute('id');
                 if (ponto.aproximado) {
-                  pin.title = 'Posição aproximada da E.M. Ebenezer';
+                  pin.title = 'Posição aproximada da ' + school.name;
                   pin.setAttribute('aria-label', pin.title);
                 }
                 pin.style.cssText = 'position:static;margin:0;padding:0;width:48px;height:54px;border:0;background:transparent;box-shadow:none;translate:0 calc(-50% - 15px);transform-origin:bottom center';
