@@ -299,6 +299,11 @@
     const card = document.getElementById('location-card');
     // Posição dos marcadores nos panoramas, em graus.
     const pontos = {
+      escola_rural_11: {
+        arquivo: 'em_profª_elizabeth_siqueira_ferreira_dji_0413.jpg',
+        yaw: -23.12, pitch: -11.43,
+        vistaInicial: { hfov: 90, yaw: -23, pitch: -6 }
+      },
       escola_rural_1: {
         arquivo: 'em_ebenezer_dji_0935.jpg', yaw: -77.96, pitch: -31.64,
         vistaInicial: { hfov: 90, yaw: -84, pitch: -13 }, aproximado: true
@@ -313,7 +318,7 @@
       }
     };
     const ponto = kind === 'photo' && data.type === '360' && pontos[school.id];
-    const marcado = ponto && data.href.toLowerCase().endsWith('/' + ponto.arquivo);
+    const marcado = ponto && decodeURI(data.href).toLowerCase().endsWith('/' + ponto.arquivo);
     if (locationButton) locationButton.style.display = ponto && !marcado ? 'none' : '';
     const caveat = card?.querySelector('.location-caveat');
     if (caveat) caveat.textContent = marcado
