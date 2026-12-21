@@ -299,6 +299,11 @@
     const card = document.getElementById('location-card');
     // Posição dos marcadores nos panoramas, em graus.
     const pontos = {
+      escola_rural_23: {
+        arquivo: 'em_sao_sebastiao_ii_dji_0947.jpg',
+        yaw: 8.35, pitch: -41.22,
+        vistaInicial: { hfov: 90, yaw: 8, pitch: -32 }
+      },
       escola_rural_11: {
         arquivo: 'em_profª_elizabeth_siqueira_ferreira_dji_0413.jpg',
         yaw: -23.12, pitch: -11.43,
