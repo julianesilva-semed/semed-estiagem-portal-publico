@@ -131,7 +131,9 @@
     updateMarkers(visible);
   }
 
+  let cameraHeading;
   function clearViewer() {
+    cameraHeading = undefined;
     if (directionFrame) cancelAnimationFrame(directionFrame);
     directionFrame = 0;
     if (directionLabel && map) map.removeLayer(directionLabel);
@@ -159,6 +161,7 @@
 
   function followPanoramaDirection(photo) {
     if (!map || !Number.isFinite(photo.lat) || !Number.isFinite(photo.lon)) return;
+    cameraHeading = photo.heading;
     const hasHeading = Number.isFinite(photo.heading);
     const fileName = decodeURIComponent(new URL(photo.href, portalUrl).pathname.split('/').pop());
     const icon = L.divIcon({
@@ -567,6 +570,8 @@
     mapBack.hidden = true;
     layerToggle.hidden = true;
     mapInsetOpen = false;
+    mapInsetButton.textContent = '⌖ Ver mapa';
+    mapInsetButton.setAttribute('aria-expanded', 'false');
     layoutElement.classList.remove('map-inset-open');
     layoutElement.classList.remove('is-split');
     document.body.classList.remove('photo-open');
@@ -589,6 +594,8 @@
     mapBack.hidden = false;
     layerToggle.hidden = false;
     mapInsetOpen = false;
+    mapInsetButton.textContent = '⌖ Ver mapa';
+    mapInsetButton.setAttribute('aria-expanded', 'false');
     layoutElement.classList.remove('map-inset-open');
     renderList();
     renderDetail(school);
@@ -628,6 +635,24 @@
     });
     satellite.addTo(map);
     L.control.zoom({ position: 'topright' }).addTo(map);
+    // Aponta a câmera para a direção geográfica escolhida no mapa.
+    map.on('click', event => {
+      if (!mapInsetOpen || !viewer || !directionMarker || !Number.isFinite(cameraHeading) || event.sourceTarget !== map) return;
+      const from = directionMarker.getLatLng();
+      const to = event.latlng;
+      if (from.distanceTo(to) < 1) return;
+      const rad = Math.PI / 180;
+      const delta = (to.lng - from.lng) * rad;
+      const y = Math.sin(delta) * Math.cos(to.lat * rad);
+      const x = Math.cos(from.lat * rad) * Math.sin(to.lat * rad)
+        - Math.sin(from.lat * rad) * Math.cos(to.lat * rad) * Math.cos(delta);
+      const yaw = Math.atan2(y, x) / rad - cameraHeading;
+      viewer.setYaw(((yaw + 540) % 360 + 360) % 360 - 180, 450);
+    });
+    new ResizeObserver(() => {
+      if (viewer && layoutElement.classList.contains('is-split')) viewer.resize();
+      if (mapInsetOpen) map.invalidateSize({ animate: false });
+    }).observe(layoutElement.querySelector('.photo-pane'));
     L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
     for (const school of schools) {
       const hasPhotos = school.photos.length > 0;

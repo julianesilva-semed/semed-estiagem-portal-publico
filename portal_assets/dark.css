@@ -664,3 +664,44 @@ footer { border-top-color: #233149; color: #91a3ba; }
   .map-layout:not(.is-split) { grid-template:minmax(0,1fr) / 30% 1fr; flex-basis:210px; }
   .map-list-panel { order:0; }
 }
+
+/* Visita e mapa em duas metades verticais. */
+.map-layout.is-split.map-inset-open .photo-pane { inset: 0 auto 0 0; width: 50%; }
+.map-layout.is-split.map-inset-open .map-stage {
+  inset: 0 0 0 auto; width: 50%; height: 100%; border: 0; border-left: 1px solid #526579;
+  border-radius: 0; box-shadow: none;
+}
+.map-layout.is-split.map-inset-open .map-inset-button {
+  top: 14px; bottom: auto; right: auto; left: calc(50% + 12px);
+}
+.map-layout.is-split.map-inset-open .photo-pane .photo-original { top: 16px; bottom: auto; right: 64px; }
+.map-layout.is-split.map-inset-open .photo-pane .pnlm-compass { bottom: 150px; }
+.map-layout.is-split.map-inset-open .photo-pane .location-card {
+  max-width: calc(100% - 24px); left: 12px; max-height: calc(100dvh - 220px);
+}
+@media (max-width: 1200px) {
+  .map-layout.is-split.map-inset-open .photo-pane .pnlm-compass { bottom: 185px; }
+}
+@media (max-width: 840px) {
+  .map-layout.is-split.map-inset-open .map-back,
+  .map-layout.is-split.map-inset-open .map-inset-button {
+    top: 8px; font-size: 12px; padding: 6px; min-height: 34px;
+  }
+  .map-layout.is-split.map-inset-open .map-back { left: 5px; }
+  .map-layout.is-split.map-inset-open .map-inset-button { left: calc(50% + 5px); }
+  .map-layout.is-split.map-inset-open .photo-pane .detail-heading {
+    top: 52px; left: 5px; width: calc(100% - 10px); padding: 5px; gap: 2px;
+  }
+  .map-layout.is-split.map-inset-open .detail-heading h3 { font-size: 12px; overflow-wrap: anywhere; }
+  .map-layout.is-split.map-inset-open .photo-pane .photo-original { top: 118px; right: 5px; font-size: 11px; }
+  .map-layout.is-split.map-inset-open .map-layer-toggle { top: 86px; right: 8px; font-size: 12px; padding: 7px; }
+  .map-layout.is-split.map-inset-open .leaflet-control-attribution { font-size: 9px; }
+  .map-layout.is-split.map-inset-open .leaflet-bottom.leaflet-left { bottom: 22px; }
+  .map-layout.is-split.map-inset-open .photo-pane .pnlm-controls-container { right: 4px; top: 6px; }
+}
+
+/* A barra continua centralizada na janela ao dividir a visita. */
+.map-layout.is-split.map-inset-open .photo-pane :is(.photo-controls, .photo-choices) {
+  position: fixed;
+  z-index: 42;
+}
