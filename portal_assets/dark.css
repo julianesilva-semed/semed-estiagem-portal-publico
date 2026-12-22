@@ -17,20 +17,30 @@ header {
 }
 header .wrap {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
   grid-template-rows: auto auto;
   align-items: center;
   gap: 2px 24px;
 }
-header .eyebrow {
+header .wrap::before {
+  content: '';
+  content: '' / 'Prefeitura de Manaus – Gente que trabalha';
   grid-column: 1;
+  grid-row: 1 / 3;
+  width: min(100%, 200px);
+  aspect-ratio: 712 / 284;
+  background: url('./prefeitura-manaus.png') left center / contain no-repeat;
+  filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='logo' color-interpolation-filters='sRGB'%3E%3CfeColorMatrix values='1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1.2 -0.3 -1.2 2.58 0'/%3E%3C/filter%3E%3C/svg%3E#logo");
+}
+header .eyebrow {
+  grid-column: 2;
   grid-row: 1;
   color: #43d5e8;
   font-size: .73rem;
   letter-spacing: .13em;
 }
 header h1 {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 2;
   margin: 0;
   font-size: clamp(1.15rem, 2vw, 1.55rem);
@@ -39,7 +49,7 @@ header h1 {
 }
 header h1 span { color: #9dafc4; font-weight: 500; }
 header nav {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1 / span 2;
   margin: 0;
   display: flex;
@@ -338,9 +348,18 @@ footer { border-top-color: #233149; color: #91a3ba; }
   font-weight: 700;
 }
 .school-popup a:hover { background: #3174ee; color: #fff; }
-@media (max-width: 880px) {
+@media (max-width: 1100px) {
+  header .wrap { grid-template-columns: minmax(240px, 34%) 1fr; }
+  header nav { grid-column: 1 / -1; grid-row: 3; margin-top: 12px; }
+}
+@media (max-width: 700px) {
   header .wrap { grid-template-columns: 1fr; }
-  header nav { grid-column: 1; grid-row: 3; margin-top: 12px; }
+  header .wrap::before { grid-row: 1; margin-bottom: 10px; }
+  header .eyebrow { grid-column: 1; grid-row: 2; }
+  header h1 { grid-column: 1; grid-row: 3; }
+  header nav { grid-row: 4; }
+}
+@media (max-width: 880px) {
   .map-layout { grid-template-columns: 1fr; }
   .map-layout.is-split { grid-template-columns: 1fr; grid-template-rows: 42% 58%; }
   .map-list-panel { height: 260px; }
