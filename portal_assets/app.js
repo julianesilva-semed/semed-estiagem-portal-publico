@@ -31,8 +31,8 @@
   if (resumo) resumo.textContent = resumo.textContent.replace(/\d+ fotos 360°/, total + ' fotos 360°');
   const schoolRoutes = window.schoolRoutes || {};
   const routeIds = new Map(Object.entries(schoolRoutes).map(([id, slug]) => [slug, id]));
-  const schoolsPath = new URL('escolas/', document.baseURI).pathname;
   const portalUrl = new URL('./', document.baseURI);
+  const schoolsPath = new URL('escolas/', portalUrl).pathname;
 
   function schoolIdFromUrl() {
     const path = location.pathname;
@@ -45,7 +45,7 @@
   }
 
   function setSchoolUrl(id) {
-    const url = id ? new URL('escolas/' + schoolRoutes[id] + '/', document.baseURI) : new URL(portalUrl);
+    const url = id ? new URL('escolas/' + schoolRoutes[id] + '/', portalUrl) : new URL(portalUrl);
     if (!id) url.hash = location.hash;
     if (url.href !== location.href) history.pushState({ school: id }, '', url);
   }
@@ -160,7 +160,7 @@
   function followPanoramaDirection(photo) {
     if (!map || !Number.isFinite(photo.lat) || !Number.isFinite(photo.lon)) return;
     const hasHeading = Number.isFinite(photo.heading);
-    const fileName = decodeURIComponent(new URL(photo.href, document.baseURI).pathname.split('/').pop());
+    const fileName = decodeURIComponent(new URL(photo.href, portalUrl).pathname.split('/').pop());
     const icon = L.divIcon({
       className: 'photo-direction-icon' + (hasHeading ? '' : ' photo-direction-unknown'),
       iconSize: [48, 48],
@@ -254,7 +254,7 @@
     }[school.id];
     if (fotoFicha) {
       const link = make('a', 'school-photo');
-      link.href = new URL('./portal_assets/' + fotoFicha.arquivo, document.baseURI).href;
+      link.href = new URL('./portal_assets/' + fotoFicha.arquivo, portalUrl).href;
       link.target = '_blank';
       link.rel = 'noopener';
       link.title = 'Abrir foto em tamanho original';
@@ -316,7 +316,7 @@
     activeMedia = index;
     clearViewer();
     const { kind, data } = media[index];
-    const mediaUrl = new URL(data.href, document.baseURI).href;
+    const mediaUrl = new URL(data.href, portalUrl).href;
     const holder = document.getElementById('photo-viewer');
     const caption = document.getElementById('photo-caption');
     const detailTitle = document.getElementById('detail-title');
@@ -736,7 +736,7 @@
   }
   const initialId = schoolIdFromUrl();
   if (initialId && new URLSearchParams(location.search).has('school') && !location.pathname.startsWith(schoolsPath)) {
-    history.replaceState({ school: initialId }, '', new URL('escolas/' + schoolRoutes[initialId] + '/', document.baseURI));
+    history.replaceState({ school: initialId }, '', new URL('escolas/' + schoolRoutes[initialId] + '/', portalUrl));
   }
   if (initialId) selectSchool(initialId, true, false);
   showEnvironment();
