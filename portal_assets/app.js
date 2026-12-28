@@ -22,6 +22,10 @@
   const reportsNav = document.getElementById('nav-reports');
   const schools = JSON.parse(dataElement.textContent);
   const byId = new Map(schools.map(school => [school.id, school]));
+  const fotosCastelo = byId.get('escola_rural_48')?.photos;
+  if (fotosCastelo?.[1]?.href.endsWith('em_luis_alberto_castelo_DJI_0978.JPG')) {
+    [fotosCastelo[0], fotosCastelo[1]] = [fotosCastelo[1], fotosCastelo[0]];
+  }
   const elizabeth = byId.get('escola_rural_11');
   if (elizabeth) {
     elizabeth.photos = elizabeth.photos.filter(photo => !/DJI_04(27|29)\.JPG$/i.test(photo.href));
@@ -342,7 +346,7 @@
       escola_rural_38: { arquivo: 'e_m_sao_sebastiao_i_dji_0181.jpg', yaw: -2.99, pitch: -22.06 },
       escola_rural_44: { arquivo: 'em_sao_salvador_dji_0987.jpg', yaw: -0.76, pitch: -14.65, aproximado: true },
       escola_rural_46: { arquivo: 'em_nossa_senhora_de_nazare_dji_0448.jpg', yaw: 0.26, pitch: -47.11 },
-      escola_rural_48: { arquivo: 'em_luis_alberto_castelo_dji_0976.jpg', yaw: 5.35, pitch: -11.65, aproximado: true },
+      escola_rural_48: { arquivo: 'em_luis_alberto_castelo_dji_0978.jpg', yaw: 1.8, pitch: -18.7 },
       escola_rural_49: { arquivo: 'e_m_indigena_kanata_t-yuna_dji_0192.jpg', yaw: 5.01, pitch: -13.01 },
       escola_rural_50: { arquivo: 'e_m_indigena_puranga_pisasu_dji_0168.jpg', yaw: -2.64, pitch: -24.79 },
       escola_rural_54: { arquivo: 'em_figueiredo_pimentel_dji_0909.jpg', yaw: -11.24, pitch: -9.74, aproximado: true },
