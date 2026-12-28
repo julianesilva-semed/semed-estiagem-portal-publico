@@ -22,6 +22,10 @@
   const reportsNav = document.getElementById('nav-reports');
   const schools = JSON.parse(dataElement.textContent);
   const byId = new Map(schools.map(school => [school.id, school]));
+  const fotosSobreira = byId.get('escola_rural_36')?.photos;
+  if (fotosSobreira?.[2]?.href.endsWith('em_jose_sobreira_DJI_0921.JPG')) {
+    [fotosSobreira[0], fotosSobreira[2]] = [fotosSobreira[2], fotosSobreira[0]];
+  }
   const fotosSalvador = byId.get('escola_rural_44')?.photos;
   if (fotosSalvador?.[1]?.href.endsWith('em_sao_salvador_DJI_0991.JPG')) {
     [fotosSalvador[0], fotosSalvador[1]] = [fotosSalvador[1], fotosSalvador[0]];
@@ -346,7 +350,7 @@
       escola_rural_30: { arquivo: 'em_sao_lazaro_dji_0425.jpg', yaw: -11.02, pitch: -12.90, aproximado: true },
       escola_rural_31: { arquivo: 'em_sao_pedro_dji_0029.jpg', yaw: 1.49, pitch: -27.25 },
       escola_rural_32: { arquivo: 'em_canaa_ii_dji_0040.jpg', yaw: 43.63, pitch: -1.70, aproximado: true },
-      escola_rural_36: { arquivo: 'em_jose_sobreira_dji_0046.jpg', yaw: -93.22, pitch: -4.01, aproximado: true },
+      escola_rural_36: { arquivo: 'em_jose_sobreira_dji_0921.jpg', yaw: -4.05, pitch: -16.5 },
       escola_rural_38: { arquivo: 'e_m_sao_sebastiao_i_dji_0181.jpg', yaw: -2.99, pitch: -22.06 },
       escola_rural_44: { arquivo: 'em_sao_salvador_dji_0991.jpg', yaw: 0.27, pitch: -18.45 },
       escola_rural_46: { arquivo: 'em_nossa_senhora_de_nazare_dji_0448.jpg', yaw: 0.26, pitch: -47.11 },
