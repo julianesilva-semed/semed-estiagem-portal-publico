@@ -1,4 +1,4 @@
-// Extrato de Escolas_Municipais_de_Manaus_2022.dbf para as 26 unidades com panorama.
+// Extrato de Escolas_Municipais_de_Manaus_2022.dbf para as 27 unidades com panorama.
 window.schoolMetadata2022 = {
   "escola_rural_1": {
     "name": "E.M. Ebenezer",
@@ -168,6 +168,19 @@ window.schoolMetadata2022 = {
     "inep": "13028413",
     "lat": -3.00727000468753,
     "lon": -60.2059770054071
+  },
+  "escola_rural_35": {
+    "name": "E.M. São José do Tarumã (São José I)",
+    "address": "Comunidade Nossa Senhora do Livramento, Tarumãzinho",
+    "neighborhood": "RIO NEGRO",
+    "region": "RURAL",
+    "district": "DDZ RURAL",
+    "modality": "ENSINO FUNDAMENTAL",
+    "status": "ATIVA",
+    "sigeam": "1195",
+    "inep": "13031392",
+    "lat": -3.02704300405273,
+    "lon": -60.1793710053663
   },
   "escola_rural_36": {
     "name": "E.M. José Sobreira do Nascimento",

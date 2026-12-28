@@ -238,8 +238,9 @@
     card.id = 'location-card';
     card.hidden = true;
     card.append(make('strong', '', info?.name || school.name));
-    card.append(make('p', 'location-source', info ? 'Cadastro municipal · base de 2022' : 'Cadastro do portal'));
+    card.append(make('p', 'location-source', school.id === 'escola_rural_35' ? '24/07/2025' : info ? 'Cadastro municipal · base de 2022' : 'Cadastro do portal'));
     const fotoFicha = {
+      escola_rural_35: { arquivo: 'perspectiva-13031392.jpg', alt: 'Vista aérea da E.M. São José do Tarumã na comunidade Nossa Senhora do Livramento' },
       escola_rural_11: { arquivo: 'perspectiva-13028910.jpg', alt: 'Vista aérea da escola E.M. Professora Elizabeth Siqueíra Ferreira em 2025' },
       escola_rural_15: { arquivo: 'perspectiva-13029592.jpg', alt: 'Vista aérea da escola E.M. Santa Luzia em 2025' },
       escola_rural_20: { arquivo: 'perspectiva-13029380.jpg', alt: 'Vista aérea da escola E.M. São Jorge em 2025' },
@@ -349,7 +350,7 @@
       escola_rural_29: { arquivo: 'em_sao_jose_dji_0023.jpg', yaw: -5.36, pitch: -24.96 },
       escola_rural_30: { arquivo: 'em_sao_lazaro_dji_0425.jpg', yaw: -11.02, pitch: -12.90, aproximado: true },
       escola_rural_31: { arquivo: 'em_sao_pedro_dji_0029.jpg', yaw: 1.49, pitch: -27.25 },
-      escola_rural_32: { arquivo: 'em_canaa_ii_dji_0040.jpg', yaw: 43.63, pitch: -1.70, aproximado: true },
+      escola_rural_35: { arquivo: 'em_sao_jose_do_taruma_dji_0040.jpg', yaw: 28.97, pitch: -19.49, aproximado: true },
       escola_rural_36: { arquivo: 'em_jose_sobreira_dji_0921.jpg', yaw: -4.05, pitch: -16.5 },
       escola_rural_38: { arquivo: 'e_m_sao_sebastiao_i_dji_0181.jpg', yaw: -2.99, pitch: -22.06 },
       escola_rural_44: { arquivo: 'em_sao_salvador_dji_0991.jpg', yaw: 0.27, pitch: -18.45 },
