@@ -725,9 +725,17 @@ footer { border-top-color: #233149; color: #91a3ba; }
   bottom: calc(var(--mini-bottom) + var(--mini-height) - 44px);
   right: calc(var(--mini-width) + 4px);
   transform: translateX(100%);
+  width: 36px;
+  height: 36px;
   min-height: 36px;
-  padding: 5px 10px;
-  font-size: 12px;
+  padding: 0;
+  font-size: 0;
+  border: 1px solid #31435c;
+  border-radius: 4px;
+  background: #101a2c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15' fill='none' stroke='%23eaf6ff' stroke-width='2.6'/%3E%3C/svg%3E") center/24px no-repeat;
+}
+.map-layout.is-split:not(.map-inset-open) .map-inset-button:hover {
+  background-color: #173149;
 }
 @media (max-width: 850px) {
   .map-layout.is-split:not(.map-inset-open) {
@@ -759,7 +767,7 @@ footer { border-top-color: #233149; color: #91a3ba; }
 }
 .map-layout.is-split.mini-visible:not(.map-inset-open) .mini-toggle {
   bottom: calc(var(--mini-bottom) + var(--mini-height) - 44px);
-  right: calc(var(--mini-width) - 116px);
+  right: calc(var(--mini-width) - 52px);
   transform: translateX(100%);
   width: 36px;
   height: 36px;
