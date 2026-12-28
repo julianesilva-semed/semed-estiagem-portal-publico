@@ -712,7 +712,7 @@ footer { border-top-color: #233149; color: #91a3ba; }
   --mini-height: min(255px, 35vh);
   --mini-bottom: 174px;
 }
-.map-layout.is-split:not(.map-inset-open) .map-stage {
+.map-layout.is-split.mini-visible:not(.map-inset-open) .map-stage {
   display: block;
   right: 12px;
   bottom: var(--mini-bottom);
@@ -738,4 +738,38 @@ footer { border-top-color: #233149; color: #91a3ba; }
   .map-layout.is-split:not(.map-inset-open) .photo-pane .photo-original {
     bottom: 196px; right: 12px;
   }
+}
+
+.mini-toggle,
+.map-layout.is-split:not(.mini-visible) .map-inset-button { display: none; }
+.map-layout.is-split:not(.map-inset-open) .mini-toggle {
+  display: block;
+  position: absolute;
+  z-index: 45;
+  right: 12px;
+  bottom: var(--mini-bottom);
+  padding: 10px 16px;
+  border: 1px solid #8194a5;
+  border-radius: 24px;
+  background: rgba(7,18,31,.92);
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.map-layout.is-split.mini-visible:not(.map-inset-open) .mini-toggle {
+  bottom: calc(var(--mini-bottom) + var(--mini-height) - 44px);
+  right: calc(var(--mini-width) - 116px);
+  transform: translateX(100%);
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 20px;
+}
+
+.map-layout.is-split:not(.map-inset-open) .photo-viewer .pnlm-compass {
+  bottom: calc(var(--mini-bottom) + 60px);
+}
+.map-layout.is-split.mini-visible:not(.map-inset-open) .photo-viewer .pnlm-compass {
+  bottom: calc(var(--mini-bottom) + var(--mini-height) + 14px);
 }

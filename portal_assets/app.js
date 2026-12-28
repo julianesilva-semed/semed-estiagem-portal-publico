@@ -573,6 +573,7 @@
     mapInsetButton.textContent = 'Ampliar mapa';
     mapInsetButton.setAttribute('aria-expanded', 'false');
     layoutElement.classList.remove('map-inset-open');
+    setMiniVisible(false);
     layoutElement.classList.remove('is-split');
     document.body.classList.remove('photo-open');
     detailElement.replaceChildren();
@@ -597,6 +598,7 @@
     mapInsetButton.textContent = 'Ampliar mapa';
     mapInsetButton.setAttribute('aria-expanded', 'false');
     layoutElement.classList.remove('map-inset-open');
+    setMiniVisible(false);
     renderList();
     renderDetail(school);
     if (map) {
@@ -712,6 +714,24 @@
   mapBack.addEventListener('click', closeSelection);
   mapBack.textContent = '← Todas as escolas';
   layoutElement.append(mapBack);
+  const miniToggle = make('button', 'mini-toggle', 'Abrir mapa');
+  miniToggle.type = 'button';
+  miniToggle.setAttribute('aria-controls', 'schools-map');
+  function setMiniVisible(visible) {
+    layoutElement.classList.toggle('mini-visible', visible);
+    miniToggle.setAttribute('aria-expanded', String(visible));
+    miniToggle.setAttribute('aria-label', visible ? 'Fechar mapa' : 'Abrir mapa');
+    miniToggle.textContent = visible ? '×' : 'Abrir mapa';
+    if (visible && map) requestAnimationFrame(() => {
+      map.invalidateSize({ animate: false });
+      focusInsetMap();
+    });
+  }
+  miniToggle.addEventListener('click', () => {
+    setMiniVisible(!layoutElement.classList.contains('mini-visible'));
+  });
+  layoutElement.append(miniToggle);
+
   const mapInsetButton = make('button', 'map-inset-button', 'Ampliar mapa');
   mapInsetButton.type = 'button';
   mapInsetButton.setAttribute('aria-expanded', 'false');
