@@ -194,7 +194,7 @@
       markerElement.setAttribute('aria-label', action + ' nome da foto');
       markerElement.setAttribute('title', action + ' nome da foto');
     });
-    if (mapInsetOpen) requestAnimationFrame(() => {
+    if (selected) requestAnimationFrame(() => {
       map.invalidateSize();
       focusInsetMap();
     });
@@ -570,7 +570,7 @@
     mapBack.hidden = true;
     layerToggle.hidden = true;
     mapInsetOpen = false;
-    mapInsetButton.textContent = '⌖ Ver mapa';
+    mapInsetButton.textContent = 'Ampliar mapa';
     mapInsetButton.setAttribute('aria-expanded', 'false');
     layoutElement.classList.remove('map-inset-open');
     layoutElement.classList.remove('is-split');
@@ -594,7 +594,7 @@
     mapBack.hidden = false;
     layerToggle.hidden = false;
     mapInsetOpen = false;
-    mapInsetButton.textContent = '⌖ Ver mapa';
+    mapInsetButton.textContent = 'Ampliar mapa';
     mapInsetButton.setAttribute('aria-expanded', 'false');
     layoutElement.classList.remove('map-inset-open');
     renderList();
@@ -604,7 +604,7 @@
         map.invalidateSize();
         const schoolMarker = markers.get(id);
         if (map.hasLayer(schoolMarker)) schoolMarker.bringToFront();
-        if (mapInsetOpen && map.hasLayer(schoolMarker)) schoolMarker.openPopup();
+        focusInsetMap();
       });
     }
   }
@@ -637,6 +637,10 @@
     L.control.zoom({ position: 'topright' }).addTo(map);
     // Aponta a câmera para a direção geográfica escolhida no mapa.
     map.on('click', event => {
+      if (selected && !mapInsetOpen && event.sourceTarget === map) {
+        mapInsetButton.click();
+        return;
+      }
       if (!mapInsetOpen || !viewer || !directionMarker || !Number.isFinite(cameraHeading) || event.sourceTarget !== map) return;
       const from = directionMarker.getLatLng();
       const to = event.latlng;
@@ -651,7 +655,7 @@
     });
     new ResizeObserver(() => {
       if (viewer && layoutElement.classList.contains('is-split')) viewer.resize();
-      if (mapInsetOpen) map.invalidateSize({ animate: false });
+      if (selected) map.invalidateSize({ animate: false });
     }).observe(layoutElement.querySelector('.photo-pane'));
     L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
     for (const school of schools) {
@@ -708,15 +712,15 @@
   mapBack.addEventListener('click', closeSelection);
   mapBack.textContent = '← Todas as escolas';
   layoutElement.append(mapBack);
-  const mapInsetButton = make('button', 'map-inset-button', '⌖ Ver mapa');
+  const mapInsetButton = make('button', 'map-inset-button', 'Ampliar mapa');
   mapInsetButton.type = 'button';
   mapInsetButton.setAttribute('aria-expanded', 'false');
   mapInsetButton.addEventListener('click', () => {
     mapInsetOpen = !mapInsetOpen;
     layoutElement.classList.toggle('map-inset-open', mapInsetOpen);
     mapInsetButton.setAttribute('aria-expanded', String(mapInsetOpen));
-    mapInsetButton.textContent = mapInsetOpen ? '× Fechar mapa' : '⌖ Ver mapa';
-    if (mapInsetOpen && map) requestAnimationFrame(() => {
+    mapInsetButton.textContent = mapInsetOpen ? '× Reduzir mapa' : 'Ampliar mapa';
+    if (map) requestAnimationFrame(() => {
       map.invalidateSize();
       focusInsetMap();
     });
