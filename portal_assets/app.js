@@ -418,7 +418,7 @@
     }
     const photo = data;
     const photoKind = 'Foto ' + (index + 1) + ' de ' + school.photos.length + ' · ' + (photo.type === '360' ? 'Panorama 360°' : 'Imagem plana');
-    const photoLocation = 'Ano: ' + photo.year + ' · Coordenadas da foto (lat, lon): ' +
+    const photoLocation = 'Data: ' + photo.date.split('-').reverse().join('/') + ' · Coordenadas da foto (lat, lon): ' +
       photo.lat.toFixed(6) + ', ' + photo.lon.toFixed(6);
     caption.replaceChildren(make('span', 'photo-kind', photoKind), make('span', 'photo-location', photoLocation));
     if (photo.type === '360' && location.protocol === 'file:') {
