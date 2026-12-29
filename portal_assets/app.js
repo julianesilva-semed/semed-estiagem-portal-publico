@@ -14,6 +14,25 @@
   const filterElement = document.getElementById('map-filter');
   const baseElement = document.getElementById('map-base');
   const allElement = document.getElementById('map-all');
+  const photosToggle = document.getElementById('map-photos-toggle');
+  const uploadOpen = document.getElementById('photo-upload-open');
+  const uploadDialog = document.getElementById('photo-upload-dialog');
+  const uploadClose = document.getElementById('photo-upload-close');
+  const uploadForm = document.getElementById('photo-upload-form');
+  const uploadSchool = document.getElementById('photo-upload-school');
+  const uploadFiles = document.getElementById('photo-upload-files');
+  const uploadSelection = document.getElementById('photo-upload-selection');
+  const uploadSelectedList = document.getElementById('photo-upload-selected-list');
+  const uploadAvailability = document.getElementById('photo-upload-availability');
+  const uploadSubmit = document.getElementById('photo-upload-submit');
+  const uploadStatus = document.getElementById('photo-upload-status');
+  let selectedUploadFiles = [];
+  let selectedUploadTypes = new Map();
+  let selectedPreviewUrls = [];
+  let uploadAvailable = false;
+  let uploadSending = false;
+  const uploadReceived = document.getElementById('photo-upload-received');
+  const uploadReceivedList = document.getElementById('photo-upload-received-list');
   const fallbackElement = document.getElementById('map-fallback');
   const folderLink = document.getElementById('folder-link');
   const mapView = document.getElementById('mapa');
@@ -22,6 +41,7 @@
   const reportsNav = document.getElementById('nav-reports');
   const schools = JSON.parse(dataElement.textContent);
   const byId = new Map(schools.map(school => [school.id, school]));
+  const approvedUploadsBySchool = new Map();
   const fotosSobreira = byId.get('escola_rural_36')?.photos;
   if (fotosSobreira?.[2]?.href.endsWith('em_jose_sobreira_DJI_0921.JPG')) {
     [fotosSobreira[0], fotosSobreira[2]] = [fotosSobreira[2], fotosSobreira[0]];
@@ -75,11 +95,28 @@
     [fotosEbenezer[0], fotosEbenezer[indiceEbenezer]] = [fotosEbenezer[indiceEbenezer], fotosEbenezer[0]];
   }
   const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+  const photoSchoolNames = {
+    escola_rural_11: 'E.M. Professora Elizabeth Siqueira Ferreira',
+    escola_rural_22: 'E. M. São Luiz de Gonzaga',
+    escola_rural_29: 'E.M. São José do Paraná da Eva',
+    escola_rural_30: 'E.M. São Lázaro',
+    escola_rural_31: 'E.M. São Pedro - Ribeirinha',
+    escola_rural_36: 'E.M. José Sobreira do Nascimento',
+    escola_rural_49: 'E. M. Indígena Kanata T-Ykua'
+  };
+  function photoPointDescription(school, photo, index) {
+    const name = photoSchoolNames[school.id] || photo.title.slice(0, photo.title.lastIndexOf(' - '));
+    const fileName = decodeURIComponent(new URL(photo.href, document.baseURI).pathname.split('/').pop());
+    const identifier = fileName.match(/DJI[_-]?\d{4}/i)?.[0].toUpperCase() || 'Panorama 360°';
+    return 'Foto ' + (index + 1) + ': ' + name + ' - ' + identifier;
+  }
   let selected = null;
   let viewer = null;
   let activeMedia = 0;
   let map = null;
   let markers = new Map();
+  let photoMarkers = new Map();
+  let photoPointsVisible = false;
   let satellite = null;
   let streets = null;
   let mapInsetOpen = false;
@@ -99,7 +136,7 @@
     const filter = filterElement.value;
     return schools.filter(school =>
       (!query || normalize(school.name).includes(query)) &&
-      (filter === 'all' || (filter === 'photos' ? school.photos.length > 0 : filter === 'videos' ? school.videos.length > 0 : school.photos.length === 0))
+      (filter === 'all' || (filter === 'photos' ? school.photos.length + (approvedUploadsBySchool.get(school.id)?.length || 0) > 0 : filter === 'videos' ? school.videos.length > 0 : school.photos.length + (approvedUploadsBySchool.get(school.id)?.length || 0) === 0))
     );
   }
 
@@ -118,6 +155,13 @@
         weight: selected === school.id ? 3 : 2,
         fillOpacity: .9
       });
+      for (const photoMarker of photoMarkers.get(school.id) || []) {
+        if (photoPointsVisible && visibleIds.has(school.id)) {
+          if (!map.hasLayer(photoMarker)) photoMarker.addTo(map);
+        } else if (map.hasLayer(photoMarker)) {
+          map.removeLayer(photoMarker);
+        }
+      }
     }
   }
 
@@ -131,7 +175,8 @@
       button.setAttribute('aria-pressed', selected === school.id ? 'true' : 'false');
       const title = make('span', 'map-school-name', school.name);
       const counts = [];
-      if (school.photos.length) counts.push(school.photos.length + (school.photos.length === 1 ? ' foto' : ' fotos'));
+      const photoCount = school.photos.length + (approvedUploadsBySchool.get(school.id)?.length || 0);
+      if (photoCount) counts.push(photoCount + (photoCount === 1 ? ' foto' : ' fotos'));
       if (school.videos.length) counts.push(school.videos.length + (school.videos.length === 1 ? ' vídeo' : ' vídeos'));
       const meta = make('span', 'map-school-status', counts.join(' · ') || 'Sem fotos 360°');
       meta.classList.add(counts.length ? 'has' : 'missing');
@@ -226,7 +271,13 @@
   }
 
   function mediaFor(school) {
+    const approved = approvedUploadsBySchool.get(school.id) || [];
     return [...school.photos.map(photo => ({ kind: 'photo', data: photo })),
+      ...approved.map(upload => ({ kind: 'photo', data: {
+        href: upload.previewUrl, title: school.name + ' - ' + upload.originalName,
+        type: upload.mediaType, date: upload.receivedAt.slice(0, 10),
+        lat: upload.latitude, lon: upload.longitude, heading: null, local: true
+      } })),
       ...school.videos.map(video => ({ kind: 'video', data: video }))];
   }
 
@@ -329,6 +380,7 @@
 
   function showMedia(school, index) {
     const media = mediaFor(school);
+    const photoCount = media.filter(item => item.kind === 'photo').length;
     activeMedia = index;
     clearViewer();
     const { kind, data } = media[index];
@@ -397,7 +449,9 @@
     const marcado = ponto && decodeURI(data.href).toLowerCase().endsWith('/' + ponto.arquivo);
     if (locationButton) locationButton.style.display = ponto && !marcado ? 'none' : '';
     const caveat = card?.querySelector('.location-caveat');
-    if (caveat) caveat.textContent = marcado
+    if (caveat) caveat.textContent = kind === 'photo' && (!Number.isFinite(data.lat) || !Number.isFinite(data.lon))
+      ? 'As coordenadas desta foto não foram informadas. A ficha mostra apenas o ponto cadastral da escola.'
+      : marcado
       ? (ponto.aproximado
         ? 'O marcador indica a posição aproximada do ponto cadastral na foto; o prédio da escola não foi confirmado visualmente.'
         : 'O marcador indica o prédio na foto. As coordenadas são do cadastro municipal.')
@@ -409,7 +463,7 @@
     detailElement.classList.toggle('is-video', kind === 'video');
     detailTitle.textContent = school.name;
     original.href = mediaUrl;
-    original.textContent = kind === 'video' ? 'Abrir vídeo original' : 'Abrir foto 360°';
+    original.textContent = kind === 'video' ? 'Abrir vídeo original' : data.local ? 'Abrir foto enviada' : 'Abrir foto 360°';
     photoButtons.forEach((button, i) => button.setAttribute('aria-pressed', i === index ? 'true' : 'false'));
     if (kind === 'video') {
       const video = make('video', 'school-video');
@@ -419,7 +473,7 @@
       video.src = mediaUrl;
       video.setAttribute('aria-label', data.title);
       holder.append(video);
-      const videoIndex = index - school.photos.length + 1;
+      const videoIndex = index - photoCount + 1;
       const slideDate = data.slideDate.slice(8, 10) + '/' + data.slideDate.slice(5, 7) + '/' + data.slideDate.slice(0, 4);
       caption.replaceChildren(
         make('span', 'photo-kind', 'Vídeo ' + videoIndex + ' de ' + school.videos.length +
@@ -430,9 +484,12 @@
       return;
     }
     const photo = data;
-    const photoKind = 'Foto ' + (index + 1) + ' de ' + school.photos.length + ' · ' + (photo.type === '360' ? 'Panorama 360°' : 'Imagem plana');
-    const photoLocation = 'Data: ' + photo.date.split('-').reverse().join('/') + ' · Coordenadas da foto (lat, lon): ' +
-      photo.lat.toFixed(6) + ', ' + photo.lon.toFixed(6);
+    const photoKind = 'Foto ' + (index + 1) + ' de ' + photoCount + ' · ' + (photo.type === '360' ? 'Panorama 360°' : 'Imagem plana') +
+      (photo.local ? ' · Aprovada nesta prévia' : '');
+    const photoLocation = (photo.local ? 'Recebida em: ' : 'Data: ') + photo.date.split('-').reverse().join('/') +
+      ' · ' + (Number.isFinite(photo.lat) && Number.isFinite(photo.lon)
+        ? 'Coordenadas da foto (lat, lon): ' + photo.lat.toFixed(6) + ', ' + photo.lon.toFixed(6)
+        : 'Coordenadas da foto não informadas');
     caption.replaceChildren(make('span', 'photo-kind', photoKind), make('span', 'photo-location', photoLocation));
     if (photo.type === '360' && location.protocol === 'file:') {
       caption.append(make('span', 'photo-hint', 'Use o iniciador local para explorar em 360°'));
@@ -500,16 +557,27 @@
     holder.append(image);
   }
 
-  function renderDetail(school) {
+  function addPhotoButton(school) {
+    const button = make('button', 'photo-add-button');
+    button.type = 'button';
+    button.title = 'Adicionar fotos à ' + school.name;
+    button.setAttribute('aria-label', 'Adicionar fotos à ' + school.name);
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h4l1.5-2h5L16 7h4v12H4z"/><circle cx="12" cy="13" r="3.2"/><path d="M18 2v6m-3-3h6"/></svg>';
+    button.addEventListener('click', () => uploadOpen.click());
+    return button;
+  }
+
+  function renderDetail(school, initialMediaIndex = null) {
     clearViewer();
     detailElement.replaceChildren();
     const media = mediaFor(school);
+    const photoCount = media.filter(item => item.kind === 'photo').length;
     detailElement.classList.toggle('no-photo', media.length === 0);
     const top = make('div', 'detail-heading');
     const title = make('h3', '', school.name);
     title.id = 'detail-title';
     const labels = [];
-    if (school.photos.length) labels.push(school.photos.length + (school.photos.length === 1 ? ' foto' : ' fotos'));
+    if (photoCount) labels.push(photoCount + (photoCount === 1 ? ' foto' : ' fotos'));
     if (school.videos.length) labels.push(school.videos.length + (school.videos.length === 1 ? ' vídeo' : ' vídeos'));
     const status = make('span', 'detail-status', labels.join(' · ') || 'Sem fotos 360° vinculadas');
     status.classList.add(media.length ? 'has' : 'missing');
@@ -537,6 +605,9 @@
     if (school.address && !media.length) detailElement.append(make('p', 'detail-address', school.address));
     if (!media.length) {
       detailElement.append(make('p', 'detail-empty', 'Esta unidade não possui foto 360° nesta publicação.'));
+      const choices = make('div', 'photo-choices');
+      choices.append(addPhotoButton(school));
+      detailElement.append(choices);
       return;
     }
     const holder = make('div', 'photo-viewer');
@@ -556,7 +627,7 @@
     detailElement.append(controls);
     const choices = make('div', 'photo-choices');
     media.forEach((item, index) => {
-      const number = item.kind === 'photo' ? index + 1 : index - school.photos.length + 1;
+      const number = item.kind === 'photo' ? index + 1 : index - photoCount + 1;
       const label = (item.kind === 'photo' ? 'Foto ' : 'Vídeo ') + number;
       const button = make('button', 'photo-choice', label);
       button.type = 'button';
@@ -564,14 +635,44 @@
       button.addEventListener('click', () => showMedia(school, index));
       choices.append(button);
     });
+    choices.append(addPhotoButton(school));
     detailElement.append(choices);
     const original = make('a', 'photo-original', 'Abrir arquivo original');
     original.id = 'photo-original';
     original.target = '_blank';
     original.rel = 'noopener';
     detailElement.append(original);
-    const firstPanorama = school.photos.findIndex(photo => photo.type === '360');
-    showMedia(school, firstPanorama >= 0 ? firstPanorama : 0);
+    const firstPanorama = media.findIndex(item => item.kind === 'photo' && item.data.type === '360');
+    showMedia(school, initialMediaIndex ?? (firstPanorama >= 0 ? firstPanorama : 0));
+  }
+
+  async function showLocalUploads(school, initialUploadId = null) {
+    try {
+      const url = new URL('api/uploads', portalUrl);
+      url.searchParams.set('schoolId', school.id);
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) return;
+      const { uploads } = await response.json();
+      if (selected !== school.id) return;
+      const approved = uploads.filter(upload => upload.status === 'aprovado' &&
+        !school.photos.some(photo => photo.uploadId === upload.id)).reverse();
+      const previous = approvedUploadsBySchool.get(school.id) || [];
+      const approvedIndex = initialUploadId ? approved.findIndex(upload => upload.id === initialUploadId) : -1;
+      if (JSON.stringify(approved) !== JSON.stringify(previous)) {
+        approvedUploadsBySchool.set(school.id, approved);
+        renderDetail(school, approvedIndex >= 0 ? school.photos.length + approvedIndex : Math.min(activeMedia, mediaFor(school).length - 1));
+        renderList();
+      } else if (approvedIndex >= 0) showMedia(school, school.photos.length + approvedIndex);
+      if (!school.photos.length && !school.videos.length && !approved.length && uploads.length) {
+        const status = detailElement.querySelector('.detail-status');
+        status.textContent = uploads.length + (uploads.length === 1 ? ' foto aguardando aprovação' : ' fotos aguardando aprovação');
+        status.classList.remove('missing');
+        status.classList.add('has');
+        detailElement.querySelector('.detail-empty').textContent = 'Sem panoramas 360° publicados. Use o ícone de adicionar fotos para consultar os envios desta escola.';
+      }
+    } catch {
+      // O portal publicado não dispõe do serviço local de uploads.
+    }
   }
 
   function closeSelection(updateUrl = true) {
@@ -597,7 +698,7 @@
     }
   }
 
-  function selectSchool(id, moveMap, updateUrl = true) {
+  function selectSchool(id, moveMap, updateUrl = true, initialMediaIndex = null, initialUploadId = null) {
     const school = byId.get(id);
     if (!school) return;
     if (updateUrl) setSchoolUrl(id);
@@ -613,7 +714,8 @@
     layoutElement.classList.remove('map-inset-open');
     setMiniVisible(false);
     renderList();
-    renderDetail(school);
+    renderDetail(school, initialMediaIndex);
+    void showLocalUploads(school, initialUploadId);
     if (map) {
       requestAnimationFrame(() => {
         map.invalidateSize();
@@ -700,9 +802,56 @@
       marker.bindPopup(popup, { maxWidth: 280 });
       marker.on('click', () => selectSchool(school.id, true));
       markers.set(school.id, marker);
+      const schoolPhotoMarkers = [];
+      school.photos.forEach((photo, index) => {
+        if (!Number.isFinite(photo.lat) || !Number.isFinite(photo.lon)) return;
+        const description = photoPointDescription(school, photo, index);
+        const photoMarker = L.marker([photo.lat, photo.lon], {
+          icon: L.divIcon({
+            className: 'map-photo-marker',
+            html: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+            iconSize: [30, 30],
+            iconAnchor: [15, 15]
+          }),
+          zIndexOffset: 400
+        });
+        photoMarker.bindTooltip(description);
+        photoMarker.on('add', () => {
+          photoMarker.getElement()?.setAttribute('aria-label', description);
+        });
+        photoMarker.on('click', () => selectSchool(school.id, true, true, index));
+        schoolPhotoMarkers.push(photoMarker);
+      });
+      photoMarkers.set(school.id, schoolPhotoMarkers);
     }
     const bounds = L.latLngBounds(schools.map(school => [school.lat, school.lon]));
     map.fitBounds(bounds.pad(.08));
+  }
+
+  async function loadApprovedPhotoPoints() {
+    if (!map) return;
+    try {
+      const response = await fetch(new URL('api/approved-photo-points', portalUrl), { cache: 'no-store' });
+      if (!response.ok) return;
+      const { points } = await response.json();
+      for (const point of points) {
+        if (!byId.has(point.schoolId)) continue;
+        if (byId.get(point.schoolId).photos.some(photo => photo.uploadId === point.id)) continue;
+        const description = point.schoolName + ' · ' + point.originalName + ' · Aprovada nesta prévia';
+        const marker = L.marker([point.latitude, point.longitude], {
+          icon: L.divIcon({ className: 'map-photo-marker',
+            html: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+            iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 400
+        });
+        marker.bindTooltip(description);
+        marker.on('add', () => marker.getElement()?.setAttribute('aria-label', description));
+        marker.on('click', () => selectSchool(point.schoolId, true, true, null, point.id));
+        photoMarkers.get(point.schoolId).push(marker);
+      }
+      updateMarkers(filteredSchools());
+    } catch {
+      // A camada continua com os pontos já publicados quando o servidor local não existe.
+    }
   }
 
   function showEnvironment() {
@@ -775,7 +924,218 @@
     renderList();
     if (map) map.fitBounds(L.latLngBounds(schools.map(school => [school.lat, school.lon])).pad(.08));
   });
+  photosToggle.addEventListener('click', () => {
+    photoPointsVisible = !photoPointsVisible;
+    photosToggle.setAttribute('aria-pressed', String(photoPointsVisible));
+    photosToggle.title = (photoPointsVisible ? 'Ocultar' : 'Mostrar') + ' pontos das fotos 360° no mapa';
+    updateMarkers(filteredSchools());
+  });
+  for (const school of [...schools].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))) {
+    const option = make('option', '', school.name);
+    option.value = school.id;
+    uploadSchool.append(option);
+  }
+  async function showReceivedUploads() {
+    const schoolId = uploadSchool.value;
+    uploadReceived.hidden = !schoolId;
+    uploadReceivedList.replaceChildren();
+    if (!schoolId) return;
+    uploadReceivedList.append(make('p', '', 'Consultando os envios da escola…'));
+    try {
+      const url = new URL('api/uploads', portalUrl);
+      url.searchParams.set('schoolId', schoolId);
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Consulta indisponível');
+      const { uploads } = await response.json();
+      if (uploadSchool.value !== schoolId) return;
+      uploadReceivedList.replaceChildren();
+      if (!uploads.length) {
+        uploadReceivedList.append(make('p', '', 'Nenhuma foto recebida para esta escola nesta prévia.'));
+        return;
+      }
+      for (const upload of uploads) {
+        const card = make('article', 'photo-upload-card');
+        const image = make('img');
+        image.src = new URL(upload.previewUrl, portalUrl).href;
+        image.alt = 'Miniatura de ' + upload.originalName;
+        image.loading = 'lazy';
+        const details = make('div');
+        details.append(make('strong', '', upload.originalName));
+        const typeLabel = upload.mediaType === '360' ? 'Panorama 360°' : upload.mediaType === 'normal' ? 'Foto comum' : 'Tipo não informado';
+        details.append(make('span', '', typeLabel + ' · Recebida em ' + new Date(upload.receivedAt).toLocaleString('pt-BR') +
+          (upload.status === 'aprovado' ? ' · Aprovada nesta prévia' : ' · Aguardando aprovação')));
+        const remove = make('button', 'photo-upload-withdraw', 'Retirar da prévia');
+        remove.type = 'button';
+        remove.addEventListener('click', () => withdrawLocalUpload(upload, schoolId));
+        details.append(remove);
+        card.append(image, details);
+        uploadReceivedList.append(card);
+      }
+    } catch {
+      if (uploadSchool.value === schoolId) uploadReceivedList.replaceChildren(make('p', '', 'Não foi possível consultar os envios desta escola.'));
+    }
+  }
+  async function withdrawLocalUpload(upload, schoolId) {
+    if (!window.confirm('Retirar "' + upload.originalName + '" desta prévia local? A imagem deixará de aparecer na ficha da escola.')) return;
+    try {
+      const response = await fetch(new URL('api/uploads/' + upload.id, portalUrl), { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Não foi possível retirar a foto.');
+      uploadStatus.textContent = 'Foto retirada da prévia local: ' + upload.originalName;
+      if (uploadDialog.open && uploadSchool.value === schoolId) await showReceivedUploads();
+      if (selected === schoolId) {
+        const school = byId.get(schoolId);
+        renderDetail(school);
+        await showLocalUploads(school);
+      }
+    } catch (error) {
+      window.alert(error.message || 'Não foi possível retirar a foto.');
+    }
+  }
+  function updateUploadSubmit() {
+    uploadSubmit.disabled = !uploadAvailable || uploadSending || !selectedUploadFiles.length || selectedUploadFiles.length > 8 ||
+      selectedUploadFiles.some(file => !selectedUploadTypes.has(file));
+  }
+  function renderSelectedUploads() {
+    for (const url of selectedPreviewUrls) URL.revokeObjectURL(url);
+    selectedPreviewUrls = [];
+    uploadSelectedList.replaceChildren();
+    uploadSelection.textContent = selectedUploadFiles.length
+      ? selectedUploadFiles.length + (selectedUploadFiles.length === 1 ? ' foto selecionada. Confira antes de enviar:' : ' fotos selecionadas. Confira antes de enviar:')
+      : 'Nenhum arquivo selecionado.';
+    selectedUploadFiles.forEach((file, index) => {
+      const card = make('div', 'photo-upload-selected-card');
+      const image = make('img');
+      const url = URL.createObjectURL(file);
+      selectedPreviewUrls.push(url);
+      image.src = url;
+      image.alt = 'Prévia de ' + file.name;
+      const details = make('div', 'photo-upload-selected-details');
+      details.append(make('span', '', file.name));
+      const typeLabel = make('label', '', 'Tipo da imagem');
+      const typeSelect = make('select');
+      typeSelect.setAttribute('aria-label', 'Tipo de ' + file.name);
+      for (const [value, label] of [['', 'Selecione o tipo'], ['normal', 'Foto comum'], ['360', 'Panorama 360°']]) {
+        const option = make('option', '', label);
+        option.value = value;
+        typeSelect.append(option);
+      }
+      const resolution = make('span', 'photo-upload-resolution');
+      const updateResolution = () => {
+        if (!image.naturalWidth) return;
+        const lowResolution = typeSelect.value === '360' && (image.naturalWidth < 4096 || image.naturalHeight < 2048);
+        resolution.textContent = image.naturalWidth + ' × ' + image.naturalHeight + ' pixels' +
+          (lowResolution ? ' · Panorama com resolução menor que as fotos 360° do acervo; prefira o arquivo original para melhor nitidez.' : '');
+        resolution.classList.toggle('low-resolution', lowResolution);
+      };
+      image.addEventListener('load', updateResolution);
+      typeSelect.value = selectedUploadTypes.get(file) || '';
+      typeSelect.addEventListener('change', () => {
+        if (typeSelect.value) selectedUploadTypes.set(file, typeSelect.value);
+        else selectedUploadTypes.delete(file);
+        updateResolution();
+        updateUploadSubmit();
+      });
+      typeLabel.append(typeSelect);
+      details.append(typeLabel, resolution);
+      const remove = make('button', '', 'Remover');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', 'Remover ' + file.name + ' da seleção');
+      remove.addEventListener('click', () => {
+        selectedUploadFiles.splice(index, 1);
+        selectedUploadTypes.delete(file);
+        const transfer = new DataTransfer();
+        for (const selected of selectedUploadFiles) transfer.items.add(selected);
+        uploadFiles.files = transfer.files;
+        renderSelectedUploads();
+        uploadStatus.textContent = 'Foto removida da seleção. Nenhum arquivo foi enviado nesta ação.';
+      });
+      card.append(image, details, remove);
+      uploadSelectedList.append(card);
+    });
+    updateUploadSubmit();
+  }
+  uploadOpen.addEventListener('click', async () => {
+    const matches = filteredSchools();
+    if (selected || matches.length === 1) uploadSchool.value = selected || matches[0].id;
+    uploadStatus.textContent = '';
+    uploadAvailability.textContent = 'Verificando o serviço local de envio…';
+    uploadAvailable = false;
+    updateUploadSubmit();
+    uploadDialog.showModal();
+    try {
+      const response = await fetch(new URL('api/upload-status', portalUrl), { cache: 'no-store' });
+      const availability = response.ok ? await response.json() : null;
+      if (!availability?.enabled) throw new Error('Serviço indisponível');
+      uploadAvailability.textContent = 'Prévia local: as fotos serão guardadas como pendentes de revisão.';
+      uploadAvailable = true;
+      updateUploadSubmit();
+      await showReceivedUploads();
+    } catch {
+      uploadAvailability.textContent = 'O envio exige o servidor local da prévia. Nesta página, os arquivos não serão enviados.';
+      uploadAvailable = false;
+      updateUploadSubmit();
+      uploadReceived.hidden = true;
+    }
+  });
+  uploadClose.addEventListener('click', () => uploadDialog.close());
+  uploadSchool.addEventListener('change', showReceivedUploads);
+  uploadFiles.addEventListener('change', () => {
+    selectedUploadFiles = [...uploadFiles.files];
+    selectedUploadTypes = new Map();
+    uploadStatus.textContent = '';
+    renderSelectedUploads();
+  });
+  uploadForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const files = selectedUploadFiles;
+    if (!files.length || files.length > 8) {
+      uploadStatus.textContent = 'Selecione de 1 a 8 fotos por envio.';
+      return;
+    }
+    if (files.some(file => !selectedUploadTypes.has(file))) {
+      uploadStatus.textContent = 'Indique o tipo de cada imagem antes de enviar.';
+      return;
+    }
+    uploadSending = true;
+    updateUploadSubmit();
+    uploadStatus.textContent = 'Enviando fotos para a pasta de revisão…';
+    try {
+      const formData = new FormData(uploadForm);
+      formData.delete('photos');
+      for (const file of files) {
+        formData.append('photos', file);
+        formData.append('photoTypes', selectedUploadTypes.get(file));
+      }
+      const response = await fetch(new URL('api/uploads', portalUrl), {
+        method: 'POST',
+        body: formData
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Não foi possível receber as fotos.');
+      uploadStatus.textContent = 'Envio concluído: ' + result.count + (result.count === 1 ? ' foto recebida' : ' fotos recebidas') + ' para ' + byId.get(result.schoolId).name + '. Veja a miniatura abaixo. A publicação no mapa depende de revisão.';
+      await showReceivedUploads();
+      if (selected === result.schoolId) {
+        const school = byId.get(result.schoolId);
+        renderDetail(school);
+        await showLocalUploads(school);
+      }
+      uploadStatus.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      uploadFiles.value = '';
+      selectedUploadFiles = [];
+      selectedUploadTypes.clear();
+      renderSelectedUploads();
+    } catch (error) {
+      uploadStatus.textContent = error.message || 'Falha no envio das fotos.';
+    } finally {
+      uploadSending = false;
+      updateUploadSubmit();
+    }
+  });
   window.addEventListener('hashchange', showEnvironment);
+  window.addEventListener('focus', () => {
+    if (selected) void showLocalUploads(byId.get(selected));
+  });
   window.addEventListener('popstate', () => {
     const id = schoolIdFromUrl();
     if (id) selectSchool(id, true, false);
@@ -790,6 +1150,7 @@
   });
 
   initializeMap();
+  void loadApprovedPhotoPoints();
   renderList();
   if (location.protocol === 'file:') {
     document.getElementById('launch-note').hidden = false;

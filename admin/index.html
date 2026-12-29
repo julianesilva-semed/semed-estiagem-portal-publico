@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administração de fotos · SEMED Estiagem</title>
+  <link rel="stylesheet" href="./admin.css?v=3">
+  <script src="./admin.js?v=4" defer></script>
+</head>
+<body>
+  <header><a href="../">← Voltar ao portal</a><div><span>SEMED · ESTIAGEM MANAUS</span><h1>Administração de fotos</h1></div></header>
+  <main>
+    <p class="notice">Prévia local: as decisões alteram somente as fotos guardadas neste computador. A publicação no GitHub continua separada.</p>
+    <p id="message" role="status" aria-live="polite"></p>
+    <section id="setup-panel" class="auth-panel" hidden>
+      <h2>Criar acesso administrativo</h2>
+      <p>Defina um login e uma senha de 4 a 8 caracteres para esta prévia local.</p>
+      <form id="setup-form">
+        <label>Login<input name="username" autocomplete="username" minlength="3" maxlength="40" required></label>
+        <label>Senha<input name="password" type="password" autocomplete="new-password" minlength="4" maxlength="8" required></label>
+        <label>Confirmar senha<input name="confirm" type="password" autocomplete="new-password" minlength="4" maxlength="8" required></label>
+        <button type="submit">Criar acesso</button>
+      </form>
+    </section>
+    <section id="login-panel" class="auth-panel" hidden>
+      <h2>Entrar</h2>
+      <form id="login-form">
+        <label>Login<input name="username" autocomplete="username" required></label>
+        <label>Senha<input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Entrar na administração</button>
+      </form>
+    </section>
+    <section id="dashboard" hidden>
+      <div class="dashboard-head"><div><h2>Fotos recebidas</h2><p id="session-label"></p></div><button id="logout" type="button">Sair</button></div>
+      <div class="filters"><label>Mostrar<select id="status-filter"><option value="pendente">Pendentes</option><option value="all">Todas</option><option value="aprovado">Aprovadas</option><option value="rejeitado">Rejeitadas</option></select></label><button id="refresh" type="button">Atualizar lista</button></div>
+      <p id="upload-count"></p>
+      <div id="uploads" class="uploads"></div>
+    </section>
+  </main>
+</body>
+</html>
